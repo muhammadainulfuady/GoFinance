@@ -6,9 +6,25 @@ import (
 	"testing"
 	"time"
 
+	"github.com/go-sql-driver/mysql"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
+
+var allConfigKeys = []string{
+	"APP_ENV",
+	"APP_PORT",
+	"DB_HOST",
+	"DB_PORT",
+	"DB_USER",
+	"DB_PASSWORD",
+	"DB_NAME",
+	"DB_DSN",
+	"JWT_SECRET",
+	"JWT_TTL_HOURS",
+	"DEFAULT_TIMEZONE",
+	"CORS_ALLOWED_ORIGINS",
+}
 
 func unsetForTest(t *testing.T, keys ...string) {
 	t.Helper()
@@ -26,27 +42,43 @@ func unsetForTest(t *testing.T, keys ...string) {
 }
 
 func TestLoad_SuccessWithDefaults(t *testing.T) {
-	unsetForTest(t, "APP_PORT", "DB_DSN", "JWT_SECRET", "JWT_TTL_HOURS", "CORS_ALLOWED_ORIGINS")
-	t.Setenv("DB_DSN", "root:@tcp(127.0.0.1:3306)/gofinance?parseTime=true&loc=UTC")
+	unsetForTest(t, allConfigKeys...)
+	t.Setenv("DB_NAME", "gofinance")
 	t.Setenv("JWT_SECRET", "super-secret-key")
 
 	cfg, err := Load()
 	require.NoError(t, err)
+	assert.Equal(t, "development", cfg.AppEnv)
 	assert.Equal(t, "8080", cfg.AppPort)
-	assert.Equal(t, "root:@tcp(127.0.0.1:3306)/gofinance?parseTime=true&loc=UTC", cfg.DBDSN)
+	assert.Equal(t, "127.0.0.1", cfg.DBHost)
+	assert.Equal(t, "3306", cfg.DBPort)
+	assert.Equal(t, "root", cfg.DBUser)
+	assert.Equal(t, "gofinance", cfg.DBName)
+	assert.Equal(t, "root@tcp(127.0.0.1:3306)/gofinance?parseTime=true", cfg.DBDSN)
+	parsedDSN, err := mysql.ParseDSN(cfg.DBDSN)
+	require.NoError(t, err)
+	assert.True(t, parsedDSN.ParseTime)
+	assert.Equal(t, time.UTC, parsedDSN.Loc)
 	assert.Equal(t, "super-secret-key", cfg.JWTSecret)
 	assert.Equal(t, 168*time.Hour, cfg.JWTTTL)
+	assert.Equal(t, "Asia/Jakarta", cfg.DefaultTimezone)
 	assert.Equal(t, []string{"http://localhost:5173"}, cfg.CORSAllowedOrigins)
 }
 
 func TestLoad_CustomValuesFromEnvFile(t *testing.T) {
-	unsetForTest(t, "APP_PORT", "DB_DSN", "JWT_SECRET", "JWT_TTL_HOURS", "CORS_ALLOWED_ORIGINS")
+	unsetForTest(t, allConfigKeys...)
 
 	envContent := "" +
+		"APP_ENV=production\n" +
 		"APP_PORT=9090\n" +
-		"DB_DSN=user:pass@tcp(127.0.0.1:3306)/gofinance?parseTime=true&loc=UTC\n" +
+		"DB_HOST=127.0.0.1\n" +
+		"DB_PORT=3307\n" +
+		"DB_USER=gofin\n" +
+		"DB_PASSWORD=rahasia\n" +
+		"DB_NAME=gofinance_prod\n" +
 		"JWT_SECRET=custom-jwt-secret\n" +
 		"JWT_TTL_HOURS=24\n" +
+		"DEFAULT_TIMEZONE=Asia/Makassar\n" +
 		"CORS_ALLOWED_ORIGINS=http://localhost:5173, http://127.0.0.1:5173\n"
 
 	envPath := filepath.Join(t.TempDir(), ".env")
@@ -54,11 +86,23 @@ func TestLoad_CustomValuesFromEnvFile(t *testing.T) {
 
 	cfg, err := Load(envPath)
 	require.NoError(t, err)
+	assert.Equal(t, "production", cfg.AppEnv)
 	assert.Equal(t, "9090", cfg.AppPort)
-	assert.Equal(t, "user:pass@tcp(127.0.0.1:3306)/gofinance?parseTime=true&loc=UTC", cfg.DBDSN)
+	assert.Equal(t, "gofin:rahasia@tcp(127.0.0.1:3307)/gofinance_prod?parseTime=true", cfg.DBDSN)
 	assert.Equal(t, "custom-jwt-secret", cfg.JWTSecret)
 	assert.Equal(t, 24*time.Hour, cfg.JWTTTL)
+	assert.Equal(t, "Asia/Makassar", cfg.DefaultTimezone)
 	assert.Equal(t, []string{"http://localhost:5173", "http://127.0.0.1:5173"}, cfg.CORSAllowedOrigins)
+}
+
+func TestLoad_CustomDSNOverride(t *testing.T) {
+	unsetForTest(t, allConfigKeys...)
+	t.Setenv("DB_DSN", "user:pass@tcp(localhost:3306)/custom_db?parseTime=true&loc=UTC")
+	t.Setenv("JWT_SECRET", "super-secret-key")
+
+	cfg, err := Load()
+	require.NoError(t, err)
+	assert.Equal(t, "user:pass@tcp(localhost:3306)/custom_db?parseTime=true&loc=UTC", cfg.DBDSN)
 }
 
 func TestLoad_ValidationErrors(t *testing.T) {
@@ -68,19 +112,19 @@ func TestLoad_ValidationErrors(t *testing.T) {
 		errContains string
 	}{
 		{
-			name:        "missing DB_DSN",
+			name:        "missing DB_NAME and DB_DSN",
 			env:         map[string]string{"JWT_SECRET": "secret"},
-			errContains: "DB_DSN is required",
+			errContains: "DB_NAME is required",
 		},
 		{
 			name:        "missing JWT_SECRET",
-			env:         map[string]string{"DB_DSN": "root:@tcp(127.0.0.1:3306)/gofinance"},
+			env:         map[string]string{"DB_NAME": "gofinance"},
 			errContains: "JWT_SECRET is required",
 		},
 		{
 			name: "invalid JWT_TTL_HOURS non-numeric",
 			env: map[string]string{
-				"DB_DSN":        "root:@tcp(127.0.0.1:3306)/gofinance",
+				"DB_NAME":       "gofinance",
 				"JWT_SECRET":    "secret",
 				"JWT_TTL_HOURS": "abc",
 			},
@@ -89,17 +133,26 @@ func TestLoad_ValidationErrors(t *testing.T) {
 		{
 			name: "invalid JWT_TTL_HOURS zero",
 			env: map[string]string{
-				"DB_DSN":        "root:@tcp(127.0.0.1:3306)/gofinance",
+				"DB_NAME":       "gofinance",
 				"JWT_SECRET":    "secret",
 				"JWT_TTL_HOURS": "0",
 			},
 			errContains: "JWT_TTL_HOURS must be a positive integer",
 		},
+		{
+			name: "invalid DEFAULT_TIMEZONE",
+			env: map[string]string{
+				"DB_NAME":          "gofinance",
+				"JWT_SECRET":       "secret",
+				"DEFAULT_TIMEZONE": "Mars/Olympus",
+			},
+			errContains: "DEFAULT_TIMEZONE is invalid",
+		},
 	}
 
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			unsetForTest(t, "APP_PORT", "DB_DSN", "JWT_SECRET", "JWT_TTL_HOURS", "CORS_ALLOWED_ORIGINS")
+			unsetForTest(t, allConfigKeys...)
 			for k, v := range tc.env {
 				t.Setenv(k, v)
 			}
