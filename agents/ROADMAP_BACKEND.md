@@ -50,13 +50,14 @@ Acuan dokumen:
 **Target File**:
 - `backend/migrations/000001_init.up.sql`
 - `backend/migrations/000001_init.down.sql`
+- `backend/migrations/embed.go`
 - `backend/cmd/migrate/main.go` *(runner migrasi ringan memakai `golang-migrate`)*
 
 **Checklist**:
-- [ ] Tulis `000001_init.up.sql` untuk 7 tabel sesuai [DATA_MODEL.md](file:///D:/PROJECT/GoFinance/agents/DATA_MODEL.md): `users` (kolom `password`), `wallets`, `wallet_mutations`, `daily_sessions`, `allowance_entries`, `daily_transactions`, `savings_ledger`.
-- [ ] Pastikan seluruh PK & FK mengikuti pola `id_<nama_tabel>`, nominal uang bertipe `BIGINT`, dan timestamp `DATETIME(3)`.
-- [ ] Tulis `000001_init.down.sql` dengan urutan `DROP TABLE` terbalik dari child ke parent.
-- [ ] Buat command runner `up` dan `down` agar migrasi mudah dijalankan dari CLI.
+- [x] Tulis `000001_init.up.sql` untuk 7 tabel sesuai [DATA_MODEL.md](file:///D:/PROJECT/GoFinance/agents/DATA_MODEL.md): `users` (kolom `password`), `wallets`, `wallet_mutations`, `daily_sessions`, `allowance_entries`, `daily_transactions`, `savings_ledger`.
+- [x] Pastikan seluruh PK & FK mengikuti pola `id_<nama_tabel>`, nominal uang bertipe `BIGINT`, dan timestamp `DATETIME(3)`.
+- [x] Tulis `000001_init.down.sql` dengan urutan `DROP TABLE` terbalik dari child ke parent.
+- [x] Buat command runner `up` dan `down` agar migrasi mudah dijalankan dari CLI.
 
 **Done**: Menjalankan migrasi `up` sukses membuat 7 tabel di MySQL lokal, `down` menghapus bersih, dan `up` ulang berjalan tanpa error.
 
@@ -66,14 +67,14 @@ Acuan dokumen:
 **Fokus Belajar**: `net/http`, `julienschmidt/httprouter`, encoding/decoding JSON standar, dan struktur error response yang konsisten.
 
 **Target File**:
-- `backend/internal/handler/response.go`
-- `backend/internal/handler/health.go`
+- `backend/internal/handler/response.go`, `backend/internal/handler/response_test.go`
+- `backend/internal/handler/health.go`, `backend/internal/handler/health_test.go`
 - `backend/cmd/api/main.go`
 
 **Checklist**:
-- [ ] Buat helper `WriteSuccess(w, code, message, data)` (`status: "OK"`), `WriteError(w, code, message, data)` (`status: "error"`, `data` berupa `nil` atau `{ error_code, details }`), dan `DecodeJSON` sesuai format 4 field di [API_CONTRACT.md](file:///D:/PROJECT/GoFinance/agents/API_CONTRACT.md).
-- [ ] Buat `HealthHandler` untuk `GET /api/v1/health` yang mengecek `db.PingContext`.
-- [ ] Rakit `httprouter.New()` dan `http.Server` di `cmd/api/main.go` dengan timeout (`ReadTimeout`, `WriteTimeout`, `IdleTimeout`).
+- [x] Buat helper `WriteSuccess(w, code, message, data)` (`status: "OK"`), `WriteError(w, code, message, data)` (`status: "error"`, `data` berupa `nil` atau `{ error_code, details }`), dan `DecodeJSON` sesuai format 4 field di [API_CONTRACT.md](file:///D:/PROJECT/GoFinance/agents/API_CONTRACT.md).
+- [x] Buat `HealthHandler` untuk `GET /api/v1/health` yang mengecek `db.PingContext`.
+- [x] Rakit `httprouter.New()` dan `http.Server` di `cmd/api/main.go` dengan timeout (`ReadTimeout`, `WriteTimeout`, `IdleTimeout`).
 
 **Done**: `go run ./cmd/api` menyala dan `GET /api/v1/health` mengembalikan `200 OK` JSON 4 field (`code`, `status`, `message`, `data`).
 
@@ -83,13 +84,13 @@ Acuan dokumen:
 **Fokus Belajar**: Pola pembungkus `http.Handler` di luar `*httprouter.Router` agar `OPTIONS` preflight tidak bentrok dengan routing.
 
 **Target File**:
-- `backend/internal/middleware/logger.go`
-- `backend/internal/middleware/cors.go`
+- `backend/internal/middleware/logger.go`, `backend/internal/middleware/logger_test.go`
+- `backend/internal/middleware/cors.go`, `backend/internal/middleware/cors_test.go`
 
 **Checklist**:
-- [ ] Buat `Logger` middleware memakai `log/slog` untuk mencatat method, path, status code, durasi, dan `X-Timezone`.
-- [ ] Buat `CORS` middleware yang mengizinkan origin dari `.env`, method `GET, POST, PUT, DELETE, OPTIONS`, dan header `Content-Type, Authorization, X-Timezone`, lalu membalas `204 No Content` untuk preflight `OPTIONS`.
-- [ ] Pasang `CORS(Logger(router))` di `cmd/api/main.go`.
+- [x] Buat `Logger` middleware memakai `log/slog` untuk mencatat method, path, status code, durasi, dan `X-Timezone`.
+- [x] Buat `CORS` middleware yang mengizinkan origin dari `.env`, method `GET, POST, PUT, DELETE, OPTIONS`, dan header `Content-Type, Authorization, X-Timezone`, lalu membalas `204 No Content` untuk preflight `OPTIONS`.
+- [x] Pasang `CORS(Logger(router))` di `cmd/api/main.go`.
 
 **Done**: Request `OPTIONS` ke endpoint mana pun langsung lolos CORS (`204`), dan log request tercetak rapi di terminal.
 
@@ -99,12 +100,12 @@ Acuan dokumen:
 **Fokus Belajar**: Struct tag validation dengan `go-playground/validator` dan query raw SQL (`QueryRowContext` / `ExecContext`) di Go.
 
 **Target File**:
-- `backend/internal/model/auth.go`
-- `backend/internal/repository/user_repo.go`
+- `backend/internal/model/auth.go`, `backend/internal/model/validator.go`, `backend/internal/model/auth_test.go`
+- `backend/internal/repository/errors.go`, `backend/internal/repository/user_repo.go`, `backend/internal/repository/user_repo_test.go`
 
 **Checklist**:
-- [ ] Definisikan `RegisterRequest` (`name`, `email`, `password`) dan `LoginRequest` (`email`, `password`) lengkap dengan tag `validate` + helper menerjemahkan error validasi ke field-level JSON.
-- [ ] Implementasi `UserRepository`: `CreateUser(ctx, tx, user)` (return `id_users`), `FindByEmail(ctx, email)`, `FindByID(ctx, idUsers)`, dan `UpdateTimezone(ctx, idUsers, tz)`.
+- [x] Definisikan `RegisterRequest` (`name`, `email`, `password`) dan `LoginRequest` (`email`, `password`) lengkap dengan tag `validate` + helper menerjemahkan error validasi ke field-level JSON.
+- [x] Implementasi `UserRepository`: `CreateUser(ctx, tx, user)` (return `id_users`), `FindByEmail(ctx, email)`, `FindByID(ctx, idUsers)`, dan `UpdateTimezone(ctx, idUsers, tz)`.
 
 **Done**: Fungsi repository teruji dengan query raw SQL dan tag validator berjalan akurat.
 
@@ -114,14 +115,14 @@ Acuan dokumen:
 **Fokus Belajar**: Password hashing `bcrypt` dan menjaga integritas 2 tabel (`users` + `wallets`) dalam 1 `sql.Tx`.
 
 **Target File**:
-- `backend/internal/service/auth_service.go` *(bagian Register)*
-- `backend/internal/handler/auth_handler.go`
-- `backend/internal/repository/wallet_repo.go` *(method `CreateInitialWallet`)*
+- `backend/internal/service/errors.go`, `backend/internal/service/auth_service.go`, `backend/internal/service/auth_service_test.go`
+- `backend/internal/handler/auth_handler.go`, `backend/internal/handler/auth_handler_test.go`
+- `backend/internal/repository/wallet_repo.go` *(method `CreateInitialWallet` & `FindByUserID`)*
 
 **Checklist**:
-- [ ] Implementasi `AuthService.Register`: cek email duplikat (`409 EMAIL_ALREADY_EXISTS`), hash password dengan `bcrypt.DefaultCost`.
-- [ ] Jalankan `WithTx`: insert ke `users` (kolom `password`) + insert ke `wallets` (`main_balance = 0`, `savings_balance = 0`).
-- [ ] Daftarkan `POST /api/v1/auth/register` di `httprouter`.
+- [x] Implementasi `AuthService.Register`: cek email duplikat (`409 EMAIL_ALREADY_EXISTS`), hash password dengan `bcrypt.DefaultCost`.
+- [x] Jalankan `WithTx`: insert ke `users` (kolom `password`) + insert ke `wallets` (`main_balance = 0`, `savings_balance = 0`).
+- [x] Daftarkan `POST /api/v1/auth/register` di `httprouter`.
 
 **Done**: Hit `POST /api/v1/auth/register` membuat akun dan baris `wallets` bernilai `0` secara atomik di MySQL (`201 Created`).
 
@@ -131,15 +132,16 @@ Acuan dokumen:
 **Fokus Belajar**: Pembuatan & verifikasi token JWT `HS256`, menyimpan claim `id_users` ke `context.Context`, dan proteksi route `httprouter`.
 
 **Target File**:
-- `backend/internal/service/auth_service.go` *(bagian Login & Token)*
-- `backend/internal/middleware/auth.go`
-- `backend/internal/service/auth_service_test.go`
+- `backend/internal/model/auth.go`
+- `backend/internal/service/auth_service.go`, `backend/internal/service/auth_service_test.go`
+- `backend/internal/handler/auth_handler.go`, `backend/internal/handler/auth_handler_test.go`
+- `backend/internal/middleware/auth.go`, `backend/internal/middleware/auth_test.go`
 
 **Checklist**:
-- [ ] Implementasi `AuthService.Login`: verifikasi email & `bcrypt.CompareHashAndPassword`, lalu terbitkan JWT `HS256` berisi `id_users`, `email`, `exp`, `iat`.
-- [ ] Daftarkan `POST /api/v1/auth/login`.
-- [ ] Implementasi `RequireAuth(next httprouter.Handle) httprouter.Handle`: baca `Authorization: Bearer <token>`, validasi token, simpan `id_users` ke `r.Context()`, dan balas `401` bila tidak valid.
-- [ ] Tulis unit test di `auth_service_test.go` (register, duplikat email, login sukses/gagal, verifikasi token valid/expired).
+- [x] Implementasi `AuthService.Login`: verifikasi email & `bcrypt.CompareHashAndPassword`, lalu terbitkan JWT `HS256` berisi `id_users`, `email`, `exp`, `iat`.
+- [x] Daftarkan `POST /api/v1/auth/login`.
+- [x] Implementasi `RequireAuth(next httprouter.Handle) httprouter.Handle`: baca `Authorization: Bearer <token>`, validasi token, simpan `id_users` ke `r.Context()`, dan balas `401` bila tidak valid.
+- [x] Tulis unit test di `auth_service_test.go` (register, duplikat email, login sukses/gagal, verifikasi token valid/expired).
 
 **Done**: Login mengembalikan JWT valid dan unit test auth (`go test ./internal/service -run TestAuth`) lulus.
 
@@ -153,10 +155,10 @@ Acuan dokumen:
 - `backend/internal/timezone/timezone_test.go`
 
 **Checklist**:
-- [ ] Implementasi `Resolve(tzName string) (*time.Location, string)` -> fallback ke `"Asia/Jakarta"` jika kosong atau invalid.
-- [ ] Implementasi `LocalDate(nowUTC time.Time, loc *time.Location) string` (`YYYY-MM-DD`).
-- [ ] Implementasi `NextMidnightUTC(sessionDate string, loc *time.Location) (time.Time, error)` untuk menghitung batas `00:00:00` hari berikutnya secara presisi (termasuk lintas tahun/kabisat).
-- [ ] Tulis `timezone_test.go` untuk berbagai timezone (`Asia/Jakarta`, `Asia/Makassar`, `Asia/Jayapura`, timezone invalid fallback).
+- [x] Implementasi `Resolve(tzName string) (*time.Location, string)` -> fallback ke `"Asia/Jakarta"` jika kosong atau invalid.
+- [x] Implementasi `LocalDate(nowUTC time.Time, loc *time.Location) string` (`YYYY-MM-DD`).
+- [x] Implementasi `NextMidnightUTC(sessionDate string, loc *time.Location) (time.Time, error)` untuk menghitung batas `00:00:00` hari berikutnya secara presisi (termasuk lintas tahun/kabisat).
+- [x] Tulis `timezone_test.go` untuk berbagai timezone (`Asia/Jakarta`, `Asia/Makassar`, `Asia/Jayapura`, timezone invalid fallback).
 
 **Done**: `go test ./internal/timezone/...` lulus untuk seluruh kasus tanggal dan pergantian `00:00`.
 
@@ -168,38 +170,39 @@ Acuan dokumen:
 **Target File**:
 - `backend/internal/model/wallet.go`
 - `backend/internal/repository/wallet_repo.go`
-- `backend/internal/service/wallet_service.go`
-- `backend/internal/handler/wallet_handler.go`
+- `backend/internal/service/wallet_service.go`, `backend/internal/service/wallet_service_test.go`
+- `backend/internal/handler/wallet_handler.go`, `backend/internal/handler/wallet_handler_test.go`
 
 **Checklist**:
-- [ ] Implementasi `AdjustMainBalance` (`POST /api/v1/wallet/adjust`): dukung `TOPUP` dan `DEDUCT` (`amount > 0`).
-- [ ] Lock baris `wallets` dengan `SELECT ... FOR UPDATE` untuk `id_users`; tolak `DEDUCT` jika `main_balance < amount` (`422 INSUFFICIENT_MAIN_BALANCE`).
-- [ ] Update `wallets.main_balance` + catat baris ke `wallet_mutations` lengkap dengan `balance_after`.
-- [ ] Implementasi `GET /api/v1/wallet/mutations` dan `GET /api/v1/savings/ledger` terurut `occurred_at DESC` milik `id_users`.
+- [x] Implementasi `AdjustMainBalance` (`POST /api/v1/wallet/adjust`): dukung `TOPUP` dan `DEDUCT` (`amount > 0`).
+- [x] Lock baris `wallets` dengan `SELECT ... FOR UPDATE` untuk `id_users`; tolak `DEDUCT` jika `main_balance < amount` (`422 INSUFFICIENT_MAIN_BALANCE`).
+- [x] Update `wallets.main_balance` + catat baris ke `wallet_mutations` lengkap dengan `balance_after`.
+- [x] Implementasi `GET /api/v1/wallet/mutations` dan `GET /api/v1/savings/ledger` terurut `occurred_at DESC` milik `id_users`.
 
 **Done**: Tambah/kurangi Saldo Utama tercatat rapi beserta `balance_after`, dan `Tabungan` tetap tidak punya fitur tarik manual.
 
 ---
 
-## Phase B11 — Ambil & Tambah Jatah Harian (`daily_sessions` + `allowance_entries`)
-**Fokus Belajar**: Pembuatan sesi harian kondisional (`INSERT` jika belum ada, `OPEN` jika sudah ada) dan penegakan kunci disiplin sesi tertutup.
+## Phase B11 — Ambil Jatah Harian (`1x per Hari`) (`daily_sessions` + `allowance_entries`)
+**Fokus Belajar**: Pembuatan sesi harian kondisional (`INSERT` jika belum ada, tolak duplikasi saat `OPEN`) dan penegakan kunci disiplin sesi tertutup.
 
 **Target File**:
 - `backend/internal/model/session.go`
 - `backend/internal/repository/session_repo.go`
-- `backend/internal/service/session_service.go` *(bagian Ambil/Tambah Jatah)*
-- `backend/internal/handler/session_handler.go`
+- `backend/internal/service/session_service.go`, `backend/internal/service/session_allowance_test.go` *(bagian Ambil Jatah)*
+- `backend/internal/handler/session_handler.go`, `backend/internal/handler/session_handler_test.go`
 
 **Checklist**:
-- [ ] Implementasi `TakeAllowance` (`POST /api/v1/sessions/today/allowance`):
+- [x] Implementasi `TakeAllowance` (`POST /api/v1/sessions/today/allowance`):
   - Jalankan catch-up auto-close terlebih dahulu.
   - Lock `wallets` (`FOR UPDATE`) dan cek `daily_sessions` untuk `session_date` lokal hari ini.
   - Jika sesi hari ini sudah berstatus `CLOSED_MANUAL` / `CLOSED_AUTO` -> tolak (`409 SESSION_ALREADY_CLOSED`).
+  - Jika sesi hari ini sudah `OPEN` dan sudah punya entri jatah aktif -> tolak (`409 ALLOWANCE_ALREADY_TAKEN`, perubahan nominal wajib lewat endpoint `PUT` Sesuaikan Jatah).
   - Jika belum ada -> buat `daily_sessions` berstatus `OPEN` dengan `timezone` aktif.
   - Validasi `main_balance >= amount` (`422 INSUFFICIENT_MAIN_BALANCE`).
-  - Kurangi `main_balance`, tambah `total_allowance`, insert `allowance_entries` dan `wallet_mutations(ALLOWANCE_OUT)`.
+  - Kurangi `main_balance`, set `total_allowance`, insert `allowance_entries` dan `wallet_mutations(ALLOWANCE_OUT)`.
 
-**Done**: Ambil jatah pertama maupun top-up jatah tambahan di hari yang sama tercatat lengkap dengan `occurred_at` dan ditolak jika hari sudah selesai.
+**Done**: Ambil jatah hanya dapat dilakukan 1x untuk membuka sesi hari, tercatat lengkap dengan `occurred_at`, menolak pengambilan ulang di hari yang sama (`ALLOWANCE_ALREADY_TAKEN`), dan terkunci jika hari sudah selesai.
 
 ---
 
@@ -208,15 +211,15 @@ Acuan dokumen:
 
 **Target File**:
 - `backend/internal/repository/transaction_repo.go`
-- `backend/internal/service/session_service.go` *(bagian Catat Transaksi)*
-- `backend/internal/handler/session_handler.go`
+- `backend/internal/service/session_service.go`, `backend/internal/service/session_transaction_test.go` *(bagian Catat Transaksi)*
+- `backend/internal/handler/session_handler.go`, `backend/internal/handler/session_handler_test.go`
 
 **Checklist**:
-- [ ] Implementasi `RecordTransaction` (`POST /api/v1/sessions/today/transactions`) untuk `type` = `EXPENSE` | `MANUAL_SAVING`.
-- [ ] Pastikan ada sesi `OPEN` hari ini (`409 NO_ACTIVE_SESSION` jika belum ambil jatah; `409 SESSION_ALREADY_CLOSED` jika sudah ditutup).
-- [ ] Hitung `remaining = total_allowance - total_expense - total_manual_saving`. Jika `amount > remaining` -> tolak (`422 INSUFFICIENT_ALLOWANCE`, sertakan `error_code` dan `details.remaining_allowance` di `data`).
-- [ ] Jika `EXPENSE`: tambah `daily_sessions.total_expense`, insert `daily_transactions`.
-- [ ] Jika `MANUAL_SAVING`: tambah `daily_sessions.total_manual_saving`, tambah `wallets.savings_balance`, insert `daily_transactions`, dan insert `savings_ledger(MANUAL_SAVING)` dengan `balance_after`.
+- [x] Implementasi `RecordTransaction` (`POST /api/v1/sessions/today/transactions`) untuk `type` = `EXPENSE` | `MANUAL_SAVING`.
+- [x] Pastikan ada sesi `OPEN` hari ini (`409 NO_ACTIVE_SESSION` jika belum ambil jatah; `409 SESSION_ALREADY_CLOSED` jika sudah ditutup).
+- [x] Hitung `remaining = total_allowance - total_expense - total_manual_saving`. Jika `amount > remaining` -> tolak (`422 INSUFFICIENT_ALLOWANCE`, sertakan `error_code` dan `details.remaining_allowance` di `data`).
+- [x] Jika `EXPENSE`: tambah `daily_sessions.total_expense`, insert `daily_transactions`.
+- [x] Jika `MANUAL_SAVING`: tambah `daily_sessions.total_manual_saving`, tambah `wallets.savings_balance`, insert `daily_transactions`, dan insert `savings_ledger(MANUAL_SAVING)` dengan `balance_after`.
 
 **Done**: `EXPENSE` mengurangi sisa jatah; `MANUAL_SAVING` mengurangi sisa jatah sekaligus langsung menambah Tabungan; transaksi > sisa jatah ditolak rapi.
 
@@ -226,16 +229,16 @@ Acuan dokumen:
 **Fokus Belajar**: Perhitungan `delta` saat mutasi edit/hapus, validasi parameter `:id` + kepemilikan `id_users`, dan menjaga semua invariant tanpa minus.
 
 **Target File**:
-- `backend/internal/service/session_service.go` *(bagian Edit & Hapus)*
-- `backend/internal/handler/session_handler.go`
+- `backend/internal/service/session_service.go`, `backend/internal/service/session_edit_delete_test.go` *(bagian Edit & Hapus)*
+- `backend/internal/handler/session_handler.go`, `backend/internal/handler/session_handler_test.go`
 
 **Checklist**:
-- [ ] Implementasi `PUT /api/v1/sessions/today/transactions/:id` dan `DELETE /api/v1/sessions/today/transactions/:id`:
+- [x] Implementasi `PUT /api/v1/sessions/today/transactions/:id` dan `DELETE /api/v1/sessions/today/transactions/:id`:
   - Validasi `:id` integer positif + filter `id_users` (`404` jika tidak ditemukan).
   - Tolak jika sesi bukan `OPEN` (`409 SESSION_ALREADY_CLOSED`).
   - Hitung `delta = newAmount - oldAmount` (`0 - oldAmount` untuk hapus); tolak jika `delta > remaining`.
   - Sinkronkan `total_expense` / `total_manual_saving`, serta jika `MANUAL_SAVING` ikut ubah `wallets.savings_balance += delta` dan catat `savings_ledger(SAVING_EDIT_ADJUSTMENT)`.
-- [ ] Implementasi `PUT /api/v1/sessions/today/allowance/:id` dan `DELETE /api/v1/sessions/today/allowance/:id`:
+- [x] Implementasi **Sesuaikan Jatah** (`PUT /api/v1/sessions/today/allowance/:id`) dan hapus jatah (`DELETE /api/v1/sessions/today/allowance/:id`):
   - Cek sesi `OPEN` dan kepemilikan `id_users`.
   - Cek `(total_allowance + delta) >= (total_expense + total_manual_saving)` (`422 ALLOWANCE_BELOW_SPENT`).
   - Cek `main_balance >= delta` jika `delta > 0` (`422 INSUFFICIENT_MAIN_BALANCE`).
@@ -249,18 +252,18 @@ Acuan dokumen:
 **Fokus Belajar**: Goroutine background ticker, `context.Context` cancellation untuk graceful shutdown, dan *catch-up reconciliation*.
 
 **Target File**:
-- `backend/internal/service/close_service.go`
+- `backend/internal/service/close_service.go`, `backend/internal/service/close_service_test.go`
 - `backend/cmd/api/main.go` *(ticker goroutine + `signal.NotifyContext`)*
 
 **Checklist**:
-- [ ] Implementasi `CloseTodayManual` (`POST /api/v1/sessions/today/close`):
+- [x] Implementasi `CloseTodayManual` (`POST /api/v1/sessions/today/close`):
   - Lock `wallets` & `daily_sessions` (`FOR UPDATE`).
   - Hitung `remaining`; jika `remaining > 0`, pindahkan ke `wallets.savings_balance`, isi `swept_to_savings`, dan insert `savings_ledger(AUTO_SWEEP)`.
   - Set `status = 'CLOSED_MANUAL'` dan `closed_at = nowUTC`.
-- [ ] Implementasi `CatchUpOpenSessions(ctx, idUsers, nowUTC)` (Lapis 1):
+- [x] Implementasi `CatchUpOpenSessions(ctx, idUsers, nowUTC)` (Lapis 1):
   - Sweep setiap sesi `OPEN` yang `nowUTC >= NextMidnightUTC(session_date, session.timezone)` menjadi `CLOSED_AUTO` dengan `closed_at = midnightUTC`.
   - Jika `remaining == 0`, tutup sesi tanpa menulis baris `savings_ledger` bernilai nol.
-- [ ] Implementasi goroutine `time.NewTicker(1 * time.Minute)` di `cmd/api/main.go` (Lapis 2) untuk sweep otomatis saat server aktif melewati tengah malam, lengkap dengan graceful shutdown saat `SIGINT`/`SIGTERM`.
+- [x] Implementasi goroutine `time.NewTicker(1 * time.Minute)` di `cmd/api/main.go` (Lapis 2) untuk sweep otomatis saat server aktif melewati tengah malam, lengkap dengan graceful shutdown saat `SIGINT`/`SIGTERM`.
 
 **Done**: Klik selesai manual maupun melewati `00:00` (baik server hidup maupun catch-up setelah mati berhari-hari) menyapu sisa jatah ke Tabungan tepat satu kali.
 
@@ -271,21 +274,22 @@ Acuan dokumen:
 
 **Target File**:
 - `backend/internal/service/dashboard_service.go`
-- `backend/internal/handler/dashboard_handler.go`, `backend/internal/handler/history_handler.go`
+- `backend/internal/handler/dashboard_handler.go`, `backend/internal/handler/dashboard_handler_test.go`
+- `backend/internal/handler/history_handler.go`, `backend/internal/handler/history_handler_test.go`
 - `backend/internal/service/session_service_test.go`
 
 **Checklist**:
-- [ ] Implementasi `GET /api/v1/dashboard`: jalankan catch-up auto-close, kembalikan `main_balance`, `savings_balance`, `active_timezone`, dan status + detail sesi hari ini (`NONE` / `OPEN` / `CLOSED_*`, daftar `allowance_entries`, `daily_transactions`, `remaining_allowance`).
-- [ ] Implementasi `GET /api/v1/history`: daftar ringkas per `session_date DESC` (total jatah, pengeluaran, nabung manual, swept sisa, total masuk tabungan, status tutup hari).
-- [ ] Implementasi `GET /api/v1/history/:date`: validasi format `YYYY-MM-DD`, kembalikan rincian lengkap hari tersebut (`allowance_entries`, `daily_transactions`, `savings_ledger`) atau `404` bila kosong.
-- [ ] Tulis test lengkap di `session_service_test.go`:
+- [x] Implementasi `GET /api/v1/dashboard`: jalankan catch-up auto-close, kembalikan `main_balance`, `savings_balance`, `active_timezone`, dan status + detail sesi hari ini (`NONE` / `OPEN` / `CLOSED_*`, daftar `allowance_entries`, `daily_transactions`, `remaining_allowance`).
+- [x] Implementasi `GET /api/v1/history`: daftar ringkas per `session_date DESC` (total jatah, pengeluaran, nabung manual, swept sisa, total masuk tabungan, status tutup hari).
+- [x] Implementasi `GET /api/v1/history/:date`: validasi format `YYYY-MM-DD`, kembalikan rincian lengkap hari tersebut (`allowance_entries`, `daily_transactions`, `savings_ledger`) atau `404` bila kosong.
+- [x] Tulis test lengkap di `session_service_test.go`:
   1. Skenario referensi PRD (`1.000.000` -> `20.000` -> `10.000` + `5.000` -> tutup hari -> Saldo `980.000`, Tabungan `10.000`).
   2. Validasi anti-minus (transaksi > sisa jatah & ambil jatah > saldo utama).
-  3. Edit & hapus (`EXPENSE`, `MANUAL_SAVING`, `allowance_entries`) saat `OPEN` & penolakan bila membuat minus.
-  4. Kunci disiplin setelah `Selesai Hari Ini` (`SESSION_ALREADY_CLOSED`).
+  3. Sesuaikan jatah & edit/hapus (`EXPENSE`, `MANUAL_SAVING`, `allowance_entries`) saat `OPEN` & penolakan bila membuat minus.
+  4. Penolakan `POST` ambil jatah kedua pada hari yang sama (`ALLOWANCE_ALREADY_TAKEN`) & kunci disiplin setelah `Selesai Hari Ini` (`SESSION_ALREADY_CLOSED`).
   5. Auto-close tepat `00:00` & catch-up lintas beberapa hari.
   6. Isolasi data antar user (`id_users` A vs B).
-- [ ] Jalankan `go test -v ./...` dan `go build ./...`.
+- [x] Jalankan `go test -v ./...` dan `go build ./...`.
 
 **Done**: Seluruh test `testify` lulus 100%, `go build ./...` bersih, dan seluruh API GoFinance siap dikonsumsi frontend.
 
@@ -299,9 +303,10 @@ Acuan dokumen:
 - `backend/docs/gofinance.postman_collection.json`
 
 **Checklist**:
-- [ ] Susun `backend/docs/openapi.json` (OpenAPI 3.0.3) untuk seluruh 16 endpoint `/api/v1/*` sesuai [API_CONTRACT.md](file:///D:/PROJECT/GoFinance/agents/API_CONTRACT.md), lengkap dengan `BearerAuth` security scheme, header `X-Timezone`, schema request body, dan schema response 4 field (`code`, `status`, `message`, `data`).
-- [ ] Susun `backend/docs/gofinance.postman_collection.json` (format Collection v2.1 yang kompatibel di-import langsung ke **Bruno** maupun Postman), berisi variabel `{{baseUrl}}` (`http://localhost:8080/api/v1`), `{{token}}`, `{{timezone}}` (`Asia/Jakarta`), serta contoh payload untuk semua skenario sukses dan error.
-- [ ] Import `openapi.json` / `gofinance.postman_collection.json` ke **Bruno** dan jalankan uji coba berurutan:
+- [x] Susun `backend/docs/openapi.json` (OpenAPI 3.0.3) untuk seluruh 16 endpoint `/api/v1/*` sesuai [API_CONTRACT.md](file:///D:/PROJECT/GoFinance/agents/API_CONTRACT.md), lengkap dengan `BearerAuth` security scheme, header `X-Timezone`, schema request body, dan schema response 4 field (`code`, `status`, `message`, `data`).
+- [x] Susun `backend/docs/gofinance.postman_collection.json` (format Collection v2.1 yang kompatibel di-import langsung ke **Bruno** maupun Postman), berisi variabel `{{baseUrl}}` (`http://localhost:8080/api/v1`), `{{token}}`, `{{timezone}}` (`Asia/Jakarta`), serta contoh payload untuk semua skenario sukses dan error.
+- [x] Perbarui `backend/docs/openapi.json` & `backend/docs/gofinance.postman_collection.json` untuk aturan 1x `POST` (`409 ALLOWANCE_ALREADY_TAKEN`), **Sesuaikan Jatah** (`PUT`), dan pesan shortcut `INSUFFICIENT_ALLOWANCE`.
+- [x] Import `openapi.json` / `gofinance.postman_collection.json` ke **Bruno** dan jalankan uji coba berurutan:
   1. `GET /health` -> `200 OK`
   2. `POST /auth/register` -> `201 Created`
   3. `POST /auth/login` -> `200 OK` (simpan JWT ke environment variable `token` di Bruno)

@@ -1,0 +1,358 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "GoFinance API",
+    "version": "1.0.0",
+    "description": "API backend untuk aplikasi disiplin keuangan harian GoFinance (SemiMobile Web). Seluruh response menggunakan envelope standar 4 field: code, status, message, data."
+  },
+  "servers": [
+    {
+      "url": "http://localhost:8080/api/v1",
+      "description": "Local development server"
+    }
+  ],
+  "tags": [
+    { "name": "Health" },
+    { "name": "Auth" },
+    { "name": "Dashboard" },
+    { "name": "Wallet & Savings" },
+    { "name": "Today Session" },
+    { "name": "History" }
+  ],
+  "components": {
+    "securitySchemes": {
+      "BearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    },
+    "parameters": {
+      "XTimezoneHeader": {
+        "name": "X-Timezone",
+        "in": "header",
+        "required": false,
+        "description": "IANA timezone perangkat pengguna (default fallback: Asia/Jakarta).",
+        "schema": {
+          "type": "string",
+          "example": "Asia/Jakarta"
+        }
+      }
+    },
+    "schemas": {
+      "EnvelopeSuccess": {
+        "type": "object",
+        "required": ["code", "status", "message", "data"],
+        "properties": {
+          "code": { "type": "integer", "example": 200 },
+          "status": { "type": "string", "enum": ["OK"], "example": "OK" },
+          "message": { "type": "string" },
+          "data": { "type": "object", "nullable": true }
+        }
+      },
+      "EnvelopeError": {
+        "type": "object",
+        "required": ["code", "status", "message", "data"],
+        "properties": {
+          "code": { "type": "integer", "example": 422 },
+          "status": { "type": "string", "enum": ["error"], "example": "error" },
+          "message": { "type": "string" },
+          "data": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "error_code": { "type": "string" },
+              "details": { "type": "object", "additionalProperties": true }
+            }
+          }
+        }
+      },
+      "RegisterRequest": {
+        "type": "object",
+        "required": ["name", "email", "password"],
+        "properties": {
+          "name": { "type": "string", "minLength": 2, "maxLength": 100, "example": "Budi Santoso" },
+          "email": { "type": "string", "format": "email", "maxLength": 191, "example": "budi@example.com" },
+          "password": { "type": "string", "minLength": 6, "maxLength": 72, "example": "password123" }
+        }
+      },
+      "LoginRequest": {
+        "type": "object",
+        "required": ["email", "password"],
+        "properties": {
+          "email": { "type": "string", "format": "email", "example": "budi@example.com" },
+          "password": { "type": "string", "example": "password123" }
+        }
+      },
+      "AdjustWalletRequest": {
+        "type": "object",
+        "required": ["type", "amount"],
+        "properties": {
+          "type": { "type": "string", "enum": ["TOPUP", "DEDUCT"], "example": "TOPUP" },
+          "amount": { "type": "integer", "format": "int64", "minimum": 1, "example": 1000000 },
+          "note": { "type": "string", "maxLength": 255, "example": "Saldo awal gajian" }
+        }
+      },
+      "AllowanceRequest": {
+        "type": "object",
+        "required": ["amount"],
+        "properties": {
+          "amount": { "type": "integer", "format": "int64", "minimum": 1, "example": 20000 },
+          "note": { "type": "string", "maxLength": 255, "example": "Jatah harian" }
+        }
+      },
+      "CreateTransactionRequest": {
+        "type": "object",
+        "required": ["type", "amount"],
+        "properties": {
+          "type": { "type": "string", "enum": ["EXPENSE", "MANUAL_SAVING"], "example": "EXPENSE" },
+          "amount": { "type": "integer", "format": "int64", "minimum": 1, "example": 10000 },
+          "note": { "type": "string", "maxLength": 255, "example": "Makan siang" }
+        }
+      },
+      "UpdateTransactionRequest": {
+        "type": "object",
+        "required": ["amount"],
+        "properties": {
+          "amount": { "type": "integer", "format": "int64", "minimum": 1, "example": 10000 },
+          "note": { "type": "string", "maxLength": 255, "example": "Makan siang (koreksi)" }
+        }
+      }
+    }
+  },
+  "paths": {
+    "/health": {
+      "get": {
+        "tags": ["Health"],
+        "summary": "Cek status server & koneksi MySQL",
+        "responses": {
+          "200": {
+            "description": "Server dan database sehat",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/EnvelopeSuccess" } } }
+          },
+          "503": {
+            "description": "Koneksi database bermasalah",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/EnvelopeError" } } }
+          }
+        }
+      }
+    },
+    "/auth/register": {
+      "post": {
+        "tags": ["Auth"],
+        "summary": "Daftar akun baru + inisialisasi dompet awal",
+        "parameters": [{ "$ref": "#/components/parameters/XTimezoneHeader" }],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/RegisterRequest" } } }
+        },
+        "responses": {
+          "201": { "description": "Akun berhasil didaftarkan", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/EnvelopeSuccess" } } } },
+          "409": { "description": "Email sudah terdaftar", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/EnvelopeError" } } } },
+          "422": { "description": "VALIDATION_ERROR", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/EnvelopeError" } } } }
+        }
+      }
+    },
+    "/auth/login": {
+      "post": {
+        "tags": ["Auth"],
+        "summary": "Login & terbitkan JWT HS256",
+        "parameters": [{ "$ref": "#/components/parameters/XTimezoneHeader" }],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/LoginRequest" } } }
+        },
+        "responses": {
+          "200": { "description": "Login berhasil", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/EnvelopeSuccess" } } } },
+          "401": { "description": "Kredensial salah", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/EnvelopeError" } } } },
+          "422": { "description": "VALIDATION_ERROR", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/EnvelopeError" } } } }
+        }
+      }
+    },
+    "/dashboard": {
+      "get": {
+        "tags": ["Dashboard"],
+        "summary": "Muat saldo, sesi hari ini, dan jalankan catch-up auto-close",
+        "security": [{ "BearerAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/XTimezoneHeader" }],
+        "responses": {
+          "200": { "description": "Dashboard berhasil dimuat", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/EnvelopeSuccess" } } } },
+          "401": { "description": "Unauthorized", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/EnvelopeError" } } } }
+        }
+      }
+    },
+    "/wallet/adjust": {
+      "post": {
+        "tags": ["Wallet & Savings"],
+        "summary": "Tambah (TOPUP) atau kurangi (DEDUCT) Saldo Utama",
+        "security": [{ "BearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AdjustWalletRequest" } } }
+        },
+        "responses": {
+          "200": { "description": "Saldo utama diperbarui", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/EnvelopeSuccess" } } } },
+          "422": { "description": "VALIDATION_ERROR atau INSUFFICIENT_MAIN_BALANCE", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/EnvelopeError" } } } }
+        }
+      }
+    },
+    "/wallet/mutations": {
+      "get": {
+        "tags": ["Wallet & Savings"],
+        "summary": "Riwayat mutasi Saldo Utama",
+        "security": [{ "BearerAuth": [] }],
+        "responses": {
+          "200": { "description": "Riwayat mutasi berhasil dimuat", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/EnvelopeSuccess" } } } }
+        }
+      }
+    },
+    "/savings/ledger": {
+      "get": {
+        "tags": ["Wallet & Savings"],
+        "summary": "Buku besar dana masuk Tabungan",
+        "security": [{ "BearerAuth": [] }],
+        "responses": {
+          "200": { "description": "Buku besar tabungan berhasil dimuat", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/EnvelopeSuccess" } } } }
+        }
+      }
+    },
+    "/sessions/today/allowance": {
+      "post": {
+        "tags": ["Today Session"],
+        "summary": "Ambil jatah harian dari Saldo Utama (1x per hari)",
+        "security": [{ "BearerAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/XTimezoneHeader" }],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AllowanceRequest" } } }
+        },
+        "responses": {
+          "201": { "description": "Jatah harian berhasil diambil", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/EnvelopeSuccess" } } } },
+          "409": { "description": "ALLOWANCE_ALREADY_TAKEN (jatah sudah diambil hari ini, gunakan PUT Sesuaikan Jatah) atau SESSION_ALREADY_CLOSED", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/EnvelopeError" } } } },
+          "422": { "description": "VALIDATION_ERROR atau INSUFFICIENT_MAIN_BALANCE", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/EnvelopeError" } } } }
+        }
+      }
+    },
+    "/sessions/today/allowance/{id}": {
+      "put": {
+        "tags": ["Today Session"],
+        "summary": "Sesuaikan jatah harian saat sesi masih OPEN",
+        "security": [{ "BearerAuth": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer", "minimum": 1 } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AllowanceRequest" } } }
+        },
+        "responses": {
+          "200": { "description": "Pengambilan jatah diperbarui", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/EnvelopeSuccess" } } } },
+          "404": { "description": "Data tidak ditemukan", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/EnvelopeError" } } } },
+          "409": { "description": "Sesi sudah selesai", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/EnvelopeError" } } } },
+          "422": { "description": "ALLOWANCE_BELOW_SPENT atau INSUFFICIENT_MAIN_BALANCE", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/EnvelopeError" } } } }
+        }
+      },
+      "delete": {
+        "tags": ["Today Session"],
+        "summary": "Hapus pengambilan jatah saat sesi masih OPEN",
+        "security": [{ "BearerAuth": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer", "minimum": 1 } }
+        ],
+        "responses": {
+          "200": { "description": "Pengambilan jatah dihapus", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/EnvelopeSuccess" } } } },
+          "404": { "description": "Data tidak ditemukan", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/EnvelopeError" } } } },
+          "409": { "description": "Sesi sudah selesai", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/EnvelopeError" } } } },
+          "422": { "description": "ALLOWANCE_BELOW_SPENT", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/EnvelopeError" } } } }
+        }
+      }
+    },
+    "/sessions/today/transactions": {
+      "post": {
+        "tags": ["Today Session"],
+        "summary": "Catat transaksi EXPENSE atau MANUAL_SAVING",
+        "security": [{ "BearerAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/XTimezoneHeader" }],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/CreateTransactionRequest" } } }
+        },
+        "responses": {
+          "201": { "description": "Transaksi dicatat", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/EnvelopeSuccess" } } } },
+          "409": { "description": "NO_ACTIVE_SESSION atau SESSION_ALREADY_CLOSED", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/EnvelopeError" } } } },
+          "422": { "description": "INSUFFICIENT_ALLOWANCE atau VALIDATION_ERROR", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/EnvelopeError" } } } }
+        }
+      }
+    },
+    "/sessions/today/transactions/{id}": {
+      "put": {
+        "tags": ["Today Session"],
+        "summary": "Edit transaksi saat sesi masih OPEN",
+        "security": [{ "BearerAuth": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer", "minimum": 1 } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/UpdateTransactionRequest" } } }
+        },
+        "responses": {
+          "200": { "description": "Transaksi diperbarui", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/EnvelopeSuccess" } } } },
+          "404": { "description": "Data tidak ditemukan", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/EnvelopeError" } } } },
+          "409": { "description": "Sesi sudah selesai", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/EnvelopeError" } } } },
+          "422": { "description": "INSUFFICIENT_ALLOWANCE atau VALIDATION_ERROR", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/EnvelopeError" } } } }
+        }
+      },
+      "delete": {
+        "tags": ["Today Session"],
+        "summary": "Hapus transaksi saat sesi masih OPEN",
+        "security": [{ "BearerAuth": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer", "minimum": 1 } }
+        ],
+        "responses": {
+          "200": { "description": "Transaksi dihapus", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/EnvelopeSuccess" } } } },
+          "404": { "description": "Data tidak ditemukan", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/EnvelopeError" } } } },
+          "409": { "description": "Sesi sudah selesai", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/EnvelopeError" } } } }
+        }
+      }
+    },
+    "/sessions/today/close": {
+      "post": {
+        "tags": ["Today Session"],
+        "summary": "Selesai Hari Ini manual (sweep sisa jatah ke Tabungan & kunci sesi)",
+        "security": [{ "BearerAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/XTimezoneHeader" }],
+        "responses": {
+          "200": { "description": "Sesi ditutup manual", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/EnvelopeSuccess" } } } },
+          "409": { "description": "NO_ACTIVE_SESSION atau SESSION_ALREADY_CLOSED", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/EnvelopeError" } } } }
+        }
+      }
+    },
+    "/history": {
+      "get": {
+        "tags": ["History"],
+        "summary": "Daftar ringkas riwayat harian per tanggal",
+        "security": [{ "BearerAuth": [] }],
+        "responses": {
+          "200": { "description": "Daftar riwayat berhasil dimuat", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/EnvelopeSuccess" } } } }
+        }
+      }
+    },
+    "/history/{date}": {
+      "get": {
+        "tags": ["History"],
+        "summary": "Detail lengkap satu tanggal (YYYY-MM-DD)",
+        "security": [{ "BearerAuth": [] }],
+        "parameters": [
+          { "name": "date", "in": "path", "required": true, "schema": { "type": "string", "format": "date", "example": "2026-12-25" } }
+        ],
+        "responses": {
+          "200": { "description": "Detail riwayat berhasil dimuat", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/EnvelopeSuccess" } } } },
+          "400": { "description": "Format tanggal harus YYYY-MM-DD", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/EnvelopeError" } } } },
+          "404": { "description": "Riwayat tanggal tidak ditemukan", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/EnvelopeError" } } } }
+        }
+      }
+    }
+  }
+}

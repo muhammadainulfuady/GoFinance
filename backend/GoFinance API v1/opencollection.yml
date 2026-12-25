@@ -1,0 +1,40 @@
+opencollection: 1.0.0
+
+info:
+  name: GoFinance API v1
+config:
+  proxy:
+    inherit: true
+    config:
+      protocol: http
+      hostname: ""
+      port: ""
+      auth:
+        username: ""
+        password: ""
+      bypassProxy: ""
+
+request:
+  variables:
+    - name: baseUrl
+      value: http://localhost:8080/api/v1
+    - name: token
+      value: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZF91c2VycyI6MSwiZW1haWwiOiJidWRpQGV4YW1wbGUuY29tIiwiZXhwIjoxNzk4ODMxODQ2LCJpYXQiOjE3OTgyMjcwNDZ9.RAciHMx_tF0YdMuDMbwwi6iS05Y2RR5OPf_PCnS4ejo
+    - name: timezone
+      value: Asia/Jakarta
+    - name: allowanceId
+      value: "1"
+    - name: transactionId
+      value: "1"
+    - name: historyDate
+      value: 2026-12-25
+
+docs:
+  content: Collection resmi GoFinance (siap di-import ke Bruno atau Postman). Jalankan Register -> Login agar {{token}} terisi otomatis.
+  type: text/markdown
+bundled: false
+extensions:
+  bruno:
+    ignore:
+      - node_modules
+      - .git

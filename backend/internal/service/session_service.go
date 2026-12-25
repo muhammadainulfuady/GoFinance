@@ -45,7 +45,7 @@ func NewSessionService(
 	}
 }
 
-// TakeAllowance draws daily allowance (or top-up allowance) from main_balance for today's active session.
+// TakeAllowance draws the initial daily allowance (1x per day) from main_balance to open today's session.
 func (s *SessionService) TakeAllowance(ctx context.Context, idUsers uint64, req model.TakeAllowanceRequest, rawTimezone string) (*model.TakeAllowanceResponseData, error) {
 	loc, tzName := timezone.ResolveWithDefault(rawTimezone, s.defaultTimezone)
 	now := s.now().UTC()
@@ -75,6 +75,13 @@ func (s *SessionService) TakeAllowance(ctx context.Context, idUsers uint64, req 
 		if session != nil {
 			if session.Status != model.SessionStatusOpen {
 				return ErrSessionAlreadyClosed
+			}
+			existingEntries, err := s.sessionRepo.ListAllowanceEntriesBySession(ctx, tx, session.IDDailySessions)
+			if err != nil {
+				return err
+			}
+			if len(existingEntries) > 0 {
+				return ErrAllowanceAlreadyTaken
 			}
 		} else {
 			newSession := &repository.DailySession{

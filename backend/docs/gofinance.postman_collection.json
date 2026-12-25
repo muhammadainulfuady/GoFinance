@@ -1,0 +1,281 @@
+{
+  "info": {
+    "name": "GoFinance API v1",
+    "description": "Collection resmi GoFinance (siap di-import ke Bruno atau Postman). Jalankan Register -> Login agar {{token}} terisi otomatis.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080/api/v1" },
+    { "key": "token", "value": "" },
+    { "key": "timezone", "value": "Asia/Jakarta" },
+    { "key": "allowanceId", "value": "1" },
+    { "key": "transactionId", "value": "1" },
+    { "key": "historyDate", "value": "2026-12-25" }
+  ],
+  "item": [
+    {
+      "name": "1. Health & Auth",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/health"
+          }
+        },
+        {
+          "name": "Register",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-Timezone", "value": "{{timezone}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Budi Santoso\",\n  \"email\": \"budi@example.com\",\n  \"password\": \"password123\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/register"
+          }
+        },
+        {
+          "name": "Login (Auto-save JWT)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json && json.data && json.data.token) {",
+                  "  pm.collectionVariables.set('token', json.data.token);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-Timezone", "value": "{{timezone}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"budi@example.com\",\n  \"password\": \"password123\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/login"
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Dashboard, Saldo Utama & Tabungan",
+      "item": [
+        {
+          "name": "Get Dashboard",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "X-Timezone", "value": "{{timezone}}" }
+            ],
+            "url": "{{baseUrl}}/dashboard"
+          }
+        },
+        {
+          "name": "Adjust Main Balance (TOPUP 1.000.000)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "X-Timezone", "value": "{{timezone}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"TOPUP\",\n  \"amount\": 1000000,\n  \"note\": \"Saldo awal gajian\"\n}"
+            },
+            "url": "{{baseUrl}}/wallet/adjust"
+          }
+        },
+        {
+          "name": "Adjust Main Balance (DEDUCT)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "X-Timezone", "value": "{{timezone}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"DEDUCT\",\n  \"amount\": 50000,\n  \"note\": \"Tarik tunai\"\n}"
+            },
+            "url": "{{baseUrl}}/wallet/adjust"
+          }
+        },
+        {
+          "name": "List Wallet Mutations",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": "{{baseUrl}}/wallet/mutations"
+          }
+        },
+        {
+          "name": "List Savings Ledger",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": "{{baseUrl}}/savings/ledger"
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Jatah & Transaksi Hari Ini",
+      "item": [
+        {
+          "name": "Take Allowance 1x (20.000)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "X-Timezone", "value": "{{timezone}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 20000,\n  \"note\": \"Jatah harian\"\n}"
+            },
+            "url": "{{baseUrl}}/sessions/today/allowance"
+          }
+        },
+        {
+          "name": "Sesuaikan Jatah / Update Allowance (:id)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 25000,\n  \"note\": \"Jatah harian + ongkos\"\n}"
+            },
+            "url": "{{baseUrl}}/sessions/today/allowance/{{allowanceId}}"
+          }
+        },
+        {
+          "name": "Delete Allowance (:id)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": "{{baseUrl}}/sessions/today/allowance/{{allowanceId}}"
+          }
+        },
+        {
+          "name": "Record Expense (10.000)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "X-Timezone", "value": "{{timezone}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"EXPENSE\",\n  \"amount\": 10000,\n  \"note\": \"Makan siang\"\n}"
+            },
+            "url": "{{baseUrl}}/sessions/today/transactions"
+          }
+        },
+        {
+          "name": "Record Manual Saving (5.000)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "X-Timezone", "value": "{{timezone}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"MANUAL_SAVING\",\n  \"amount\": 5000,\n  \"note\": \"Nabung siang\"\n}"
+            },
+            "url": "{{baseUrl}}/sessions/today/transactions"
+          }
+        },
+        {
+          "name": "Update Transaction (:id)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 10000,\n  \"note\": \"Makan siang (koreksi)\"\n}"
+            },
+            "url": "{{baseUrl}}/sessions/today/transactions/{{transactionId}}"
+          }
+        },
+        {
+          "name": "Delete Transaction (:id)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": "{{baseUrl}}/sessions/today/transactions/{{transactionId}}"
+          }
+        },
+        {
+          "name": "Close Today Manual (Selesai Hari Ini)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "X-Timezone", "value": "{{timezone}}" }
+            ],
+            "url": "{{baseUrl}}/sessions/today/close"
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Riwayat Harian",
+      "item": [
+        {
+          "name": "List History",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": "{{baseUrl}}/history"
+          }
+        },
+        {
+          "name": "Get History Detail (:date)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": "{{baseUrl}}/history/{{historyDate}}"
+          }
+        }
+      ]
+    }
+  ]
+}

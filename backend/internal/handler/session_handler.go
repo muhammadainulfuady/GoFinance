@@ -89,6 +89,10 @@ func (h *SessionHandler) TakeAllowance(w http.ResponseWriter, r *http.Request, _
 			}))
 			return
 		}
+		if errors.Is(err, service.ErrAllowanceAlreadyTaken) {
+			WriteError(w, http.StatusConflict, "Jatah hari ini sudah diambil. Gunakan Sesuaikan Jatah untuk mengubah nominal.", nil)
+			return
+		}
 		if errors.Is(err, service.ErrSessionAlreadyClosed) {
 			WriteError(w, http.StatusConflict, "Sesi hari ini sudah selesai dan terkunci hingga pergantian hari.", nil)
 			return
@@ -127,7 +131,7 @@ func (h *SessionHandler) RecordTransaction(w http.ResponseWriter, r *http.Reques
 	if err != nil {
 		var allowErr *service.InsufficientAllowanceError
 		if errors.As(err, &allowErr) {
-			WriteError(w, http.StatusUnprocessableEntity, "Sisa jatah hari ini tidak cukup. Ambil jatah tambahan terlebih dahulu.", ErrorData("INSUFFICIENT_ALLOWANCE", map[string]any{
+			WriteError(w, http.StatusUnprocessableEntity, "Sisa jatah hari ini tidak cukup. Sesuaikan jatah terlebih dahulu.", ErrorData("INSUFFICIENT_ALLOWANCE", map[string]any{
 				"remaining_allowance": allowErr.RemainingAllowance,
 				"requested_amount":    allowErr.RequestedAmount,
 				"shortfall":           allowErr.Shortfall,
@@ -136,6 +140,10 @@ func (h *SessionHandler) RecordTransaction(w http.ResponseWriter, r *http.Reques
 		}
 		if errors.Is(err, service.ErrNoActiveSession) {
 			WriteError(w, http.StatusConflict, "Ambil jatah harian terlebih dahulu sebelum mencatat transaksi.", nil)
+			return
+		}
+		if errors.Is(err, service.ErrAllowanceAlreadyTaken) {
+			WriteError(w, http.StatusConflict, "Jatah hari ini sudah diambil. Gunakan Sesuaikan Jatah untuk mengubah nominal.", nil)
 			return
 		}
 		if errors.Is(err, service.ErrSessionAlreadyClosed) {
@@ -270,7 +278,7 @@ func (h *SessionHandler) DeleteTransaction(w http.ResponseWriter, r *http.Reques
 func (h *SessionHandler) writeSessionMutationError(w http.ResponseWriter, err error, fallbackMsg string) {
 	var allowErr *service.InsufficientAllowanceError
 	if errors.As(err, &allowErr) {
-		WriteError(w, http.StatusUnprocessableEntity, "Sisa jatah hari ini tidak cukup. Ambil jatah tambahan terlebih dahulu.", ErrorData("INSUFFICIENT_ALLOWANCE", map[string]any{
+		WriteError(w, http.StatusUnprocessableEntity, "Sisa jatah hari ini tidak cukup. Sesuaikan jatah terlebih dahulu.", ErrorData("INSUFFICIENT_ALLOWANCE", map[string]any{
 			"remaining_allowance": allowErr.RemainingAllowance,
 			"requested_amount":    allowErr.RequestedAmount,
 			"shortfall":           allowErr.Shortfall,

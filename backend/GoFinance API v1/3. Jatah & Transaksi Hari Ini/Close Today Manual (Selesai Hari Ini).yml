@@ -1,0 +1,21 @@
+info:
+  name: Close Today Manual (Selesai Hari Ini)
+  type: http
+  seq: 8
+
+http:
+  method: POST
+  url: "{{baseUrl}}/sessions/today/close"
+  headers:
+    - name: Authorization
+      value: Bearer {{token}}
+    - name: X-Timezone
+      value: "{{timezone}}"
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

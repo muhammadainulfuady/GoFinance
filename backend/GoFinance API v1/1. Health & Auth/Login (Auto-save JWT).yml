@@ -1,0 +1,39 @@
+info:
+  name: Login (Auto-save JWT)
+  type: http
+  seq: 3
+
+http:
+  method: POST
+  url: "{{baseUrl}}/auth/login"
+  headers:
+    - name: Content-Type
+      value: application/json
+    - name: X-Timezone
+      value: "{{timezone}}"
+  body:
+    type: json
+    data: |-
+      {
+        "email": "budi@example.com",
+        "password": "password123"
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: after-response
+      code: "const json = res.getBody();\r
+
+        if (json && json.data && json.data.token) {\r
+
+        \  bru.setCollectionVar('token', json.data.token);\r
+
+        }"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

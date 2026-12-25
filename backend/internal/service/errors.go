@@ -15,6 +15,7 @@ var (
 	ErrInsufficientAllowance   = errors.New("insufficient remaining allowance")
 	ErrAllowanceBelowSpent     = errors.New("allowance cannot be less than recorded spent amount")
 	ErrNoActiveSession         = errors.New("no active session")
+	ErrAllowanceAlreadyTaken   = errors.New("allowance already taken for today")
 	ErrSessionAlreadyClosed    = errors.New("session already closed")
 )
 

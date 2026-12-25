@@ -1,0 +1,31 @@
+info:
+  name: Adjust Main Balance (TOPUP 1.000.000)
+  type: http
+  seq: 2
+
+http:
+  method: POST
+  url: "{{baseUrl}}/wallet/adjust"
+  headers:
+    - name: Content-Type
+      value: application/json
+    - name: Authorization
+      value: Bearer {{token}}
+    - name: X-Timezone
+      value: "{{timezone}}"
+  body:
+    type: json
+    data: |-
+      {
+        "type": "TOPUP",
+        "amount": 1000000,
+        "note": "Saldo awal gajian"
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

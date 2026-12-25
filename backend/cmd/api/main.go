@@ -137,17 +137,21 @@ func newRouter(db *sql.DB, cfg *config.Config) (*httprouter.Router, *service.Clo
 	walletService := service.NewWalletService(db, walletRepo)
 	sessionService := service.NewSessionService(db, walletRepo, sessionRepo, txRepo, cfg.DefaultTimezone)
 	closeService := service.NewCloseService(db, walletRepo, sessionRepo, cfg.DefaultTimezone)
+	dashboardService := service.NewDashboardService(db, userRepo, walletRepo, sessionRepo, txRepo, closeService, cfg.DefaultTimezone)
 
 	healthHandler := handler.NewHealthHandler(db)
 	authHandler := handler.NewAuthHandler(authService)
 	walletHandler := handler.NewWalletHandler(walletService)
 	sessionHandler := handler.NewSessionHandler(sessionService)
+	dashboardHandler := handler.NewDashboardHandler(dashboardService)
+	historyHandler := handler.NewHistoryHandler(dashboardService)
 	requireAuth := middleware.RequireAuth(authService)
 
 	router.GET("/api/v1/health", healthHandler.Check)
 	router.POST("/api/v1/auth/register", authHandler.Register)
 	router.POST("/api/v1/auth/login", authHandler.Login)
 
+	router.GET("/api/v1/dashboard", requireAuth(dashboardHandler.Get))
 	router.POST("/api/v1/wallet/adjust", requireAuth(walletHandler.Adjust))
 	router.GET("/api/v1/wallet/mutations", requireAuth(walletHandler.ListMutations))
 	router.GET("/api/v1/savings/ledger", requireAuth(walletHandler.ListSavingsLedger))
@@ -159,6 +163,9 @@ func newRouter(db *sql.DB, cfg *config.Config) (*httprouter.Router, *service.Clo
 	router.PUT("/api/v1/sessions/today/transactions/:id", requireAuth(sessionHandler.UpdateTransaction))
 	router.DELETE("/api/v1/sessions/today/transactions/:id", requireAuth(sessionHandler.DeleteTransaction))
 	router.POST("/api/v1/sessions/today/close", requireAuth(sessionHandler.CloseToday))
+
+	router.GET("/api/v1/history", requireAuth(historyHandler.List))
+	router.GET("/api/v1/history/:date", requireAuth(historyHandler.Detail))
 
 	return router, closeService
 }

@@ -1,0 +1,7 @@
+info:
+  name: 2. Dashboard, Saldo Utama & Tabungan
+  type: folder
+  seq: 2
+
+request:
+  auth: inherit

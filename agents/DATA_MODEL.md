@@ -176,8 +176,8 @@ Rekap amplop jatah per tanggal untuk satu user. Menjadi sumber utama untuk **Das
 | `id_users`            | `BIGINT UNSIGNED NOT NULL` _(FK -> `users.id_users`)_                  | Pemilik sesi harian.                                                                                                                                                                      |
 | `session_date`        | `DATE NOT NULL`                                                        | Tanggal lokal sesi berdasarkan `timezone` saat sesi dibuka (contoh: `2026-12-25`), dipakai juga sebagai `:date` di halaman detail riwayat.                                                |
 | `timezone`            | `VARCHAR(64) NOT NULL`                                                 | Zona waktu aktif saat sesi dimulai (contoh: `Asia/Jakarta`), menjadi acuan pasti kapan pukul `00:00` hari berikutnya jatuh untuk auto-close sesi ini.                                     |
-| `status`              | `ENUM('OPEN', 'CLOSED_MANUAL', 'CLOSED_AUTO') NOT NULL DEFAULT 'OPEN'` | Status kunci sesi: `OPEN` (masih berjalan, boleh tambah jatah/transaksi/edit/hapus), `CLOSED_MANUAL` (ditutup tombol _Selesai Hari Ini_), `CLOSED_AUTO` (ditutup otomatis pukul `00:00`). |
-| `total_allowance`     | `BIGINT NOT NULL DEFAULT 0`                                            | Total seluruh jatah yang diambil pada tanggal ini (akumulasi dari `allowance_entries`).                                                                                                   |
+| `status`              | `ENUM('OPEN', 'CLOSED_MANUAL', 'CLOSED_AUTO') NOT NULL DEFAULT 'OPEN'` | Status kunci sesi: `OPEN` (masih berjalan, boleh sesuaikan jatah/catat transaksi/edit/hapus), `CLOSED_MANUAL` (ditutup tombol _Selesai Hari Ini_), `CLOSED_AUTO` (ditutup otomatis pukul `00:00`). |
+| `total_allowance`     | `BIGINT NOT NULL DEFAULT 0`                                            | Total jatah harian pada tanggal ini (sinkron dengan entri aktif pada `allowance_entries`).                                                                                                |
 | `total_expense`       | `BIGINT NOT NULL DEFAULT 0`                                            | Total seluruh pengeluaran jajan/makan pada tanggal ini (akumulasi `EXPENSE` dari `daily_transactions`).                                                                                   |
 | `total_manual_saving` | `BIGINT NOT NULL DEFAULT 0`                                            | Total seluruh nabung manual dari jatah pada tanggal ini (akumulasi `MANUAL_SAVING` dari `daily_transactions`).                                                                            |
 | `swept_to_savings`    | `BIGINT NOT NULL DEFAULT 0`                                            | Nominal sisa jatah yang otomatis disapu ke Tabungan saat sesi ditutup (`CLOSED_MANUAL` atau `CLOSED_AUTO`).                                                                               |
@@ -193,15 +193,15 @@ Rekap amplop jatah per tanggal untuk satu user. Menjadi sumber utama untuk **Das
 
 ### 3.5 `allowance_entries`
 
-Catatan detail setiap pengambilan maupun penambahan jatah darurat dalam satu hari beserta jam kejadiannya (`HH:mm`).
+Catatan pengambilan jatah harian beserta jam kejadiannya (`HH:mm`). Dalam satu sesi hari hanya dibuat 1 entri pengambilan jatah awal (`POST`); apabila ada perubahan nominal darurat selama sesi masih `OPEN`, nominal entri tersebut diperbarui melalui fitur **Sesuaikan Jatah** (`PUT`) dan riwayat selisih dananya tercatat di `wallet_mutations`.
 
 | Kolom                  | Tipe & Constraint                                                       | Kegunaan                                                                                                   |
 | ---------------------- | ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `id_allowance_entries` | `BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY`                            | Primary key item pengambilan jatah; dipakai sebagai `:id` di endpoint `PUT/DELETE` saat sesi masih `OPEN`. |
+| `id_allowance_entries` | `BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY`                            | Primary key item jatah harian; dipakai sebagai `:id` di endpoint `PUT` (**Sesuaikan Jatah**) / `DELETE` saat sesi masih `OPEN`. |
 | `id_daily_sessions`    | `BIGINT UNSIGNED NOT NULL` _(FK -> `daily_sessions.id_daily_sessions`)_ | Sesi hari tempat pengambilan jatah ini tercatat.                                                           |
 | `id_users`             | `BIGINT UNSIGNED NOT NULL` _(FK -> `users.id_users`)_                   | Pemilik data; wajib dicek bersama `:id` pada endpoint edit/hapus untuk mencegah akses lintas user.         |
-| `amount`               | `BIGINT NOT NULL`                                                       | Nominal jatah yang diambil/ditambahkan (`> 0`).                                                            |
-| `note`                 | `VARCHAR(255) NOT NULL DEFAULT ''`                                      | Catatan opsional pengambilan jatah (misal _"Jatah harian"_, _"Tambahan darurat"_).                         |
+| `amount`               | `BIGINT NOT NULL`                                                       | Nominal jatah hari ini (`> 0`).                                                                            |
+| `note`                 | `VARCHAR(255) NOT NULL DEFAULT ''`                                      | Catatan opsional pengambilan/penyesuaian jatah (misal _"Jatah harian"_).                                   |
 | `occurred_at`          | `DATETIME(3) NOT NULL`                                                  | Jam pengambilan jatah terjadi (UTC, ditampilkan ke user misal `10:30 WIB`).                                |
 | `created_at`           | `DATETIME(3) NOT NULL`                                                  | Waktu baris record dibuat (UTC).                                                                           |
 | `updated_at`           | `DATETIME(3) NOT NULL`                                                  | Waktu terakhir baris ini diedit selama sesi masih `OPEN` (UTC).                                            |
@@ -277,23 +277,24 @@ Semua operasi di bawah dijalankan di dalam `sql.Tx` dengan mengunci baris `walle
    - `TOPUP`: `main_balance += amount`
    - `DEDUCT`: tolak jika `main_balance < amount`; jika cukup, `main_balance -= amount`.
 
-3. **Ambil / Tambah Jatah Harian**:
-   - Tolak jika sesi tanggal hari ini sudah berstatus `CLOSED_MANUAL` atau `CLOSED_AUTO` _(kunci disiplin)_.
+3. **Ambil Jatah Harian (1x per Hari)**:
+   - Tolak jika sesi tanggal hari ini sudah berstatus `CLOSED_MANUAL` atau `CLOSED_AUTO` _(kunci disiplin: `409 SESSION_ALREADY_CLOSED`)_.
+   - Tolak jika untuk tanggal hari ini sudah ada entri jatah (`OPEN` dengan jatah sudah diambil) _(arahkan ke **Sesuaikan Jatah** `PUT`, status `409 ALLOWANCE_ALREADY_TAKEN`)_.
    - Tolak jika `main_balance < amount`.
-   - Kurangi `wallets.main_balance -= amount`, tambah `daily_sessions.total_allowance += amount`, sisipkan baris `allowance_entries` dan `wallet_mutations(ALLOWANCE_OUT)`.
+   - Kurangi `wallets.main_balance -= amount`, buat `daily_sessions` berstatus `OPEN` dengan `total_allowance = amount`, sisipkan baris `allowance_entries` dan `wallet_mutations(ALLOWANCE_OUT)`.
 
 4. **Catat Transaksi (`EXPENSE` / `MANUAL_SAVING`)**:
    - Tolak jika belum ada sesi `OPEN` atau sesi sudah ditutup.
-   - Tolak jika `amount > remaining_allowance` _(berikan sinyal ke frontend untuk menawarkan shortcut Ambil Jatah Tambahan)_.
+   - Tolak jika `amount > remaining_allowance` _(berikan sinyal ke frontend untuk menawarkan shortcut **Sesuaikan Jatah**)_.
    - Jika `EXPENSE`: tambah `total_expense += amount`.
    - Jika `MANUAL_SAVING`: tambah `total_manual_saving += amount`, tambah `wallets.savings_balance += amount`, dan sisipkan `savings_ledger(MANUAL_SAVING)`.
 
-5. **Edit & Hapus Item (Hanya Saat `status = 'OPEN'`)**:
+5. **Sesuaikan Jatah & Edit/Hapus Item (Hanya Saat `status = 'OPEN'`)**:
    - **Edit/Hapus `daily_transactions`** (`delta = new_amount - old_amount`; untuk hapus `new_amount = 0`):
      - Jika `delta > remaining_allowance`, tolak (anti-minus).
      - Jika tipe `EXPENSE`: `total_expense += delta`.
      - Jika tipe `MANUAL_SAVING`: `total_manual_saving += delta`, `wallets.savings_balance += delta`, dan catat selisihnya di `savings_ledger(SAVING_EDIT_ADJUSTMENT)`.
-   - **Edit/Hapus `allowance_entries`** (`delta = new_amount - old_amount`; untuk hapus `new_amount = 0`):
+   - **Sesuaikan / Hapus `allowance_entries`** (`delta = new_amount - old_amount`; untuk hapus `new_amount = 0`):
      - Cek `total_allowance + delta >= total_expense + total_manual_saving` (agar sisa jatah tidak minus).
      - Jika `delta > 0`, cek `main_balance >= delta`.
      - Perbarui `daily_sessions.total_allowance += delta`, `wallets.main_balance -= delta`, dan catat mutasi di `wallet_mutations`.

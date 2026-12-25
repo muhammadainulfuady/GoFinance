@@ -320,3 +320,43 @@ func (r *WalletRepository) ListSavingsLedgerByUser(ctx context.Context, idUsers 
 
 	return items, nil
 }
+
+// ListSavingsLedgerBySession lists savings ledger entries belonging to a specific daily session chronologically.
+func (r *WalletRepository) ListSavingsLedgerBySession(ctx context.Context, exec DBTX, idDailySessions, idUsers uint64) ([]model.HistorySavingsLedgerItem, error) {
+	if exec == nil {
+		exec = r.db
+	}
+
+	const query = `
+		SELECT id_savings_ledger, source, amount, balance_after, note, occurred_at
+		FROM savings_ledger
+		WHERE id_daily_sessions = ? AND id_users = ?
+		ORDER BY occurred_at ASC, id_savings_ledger ASC
+	`
+
+	rows, err := exec.QueryContext(ctx, query, idDailySessions, idUsers)
+	if err != nil {
+		return nil, fmt.Errorf("list savings ledger by session: %w", err)
+	}
+	defer func() { _ = rows.Close() }()
+
+	items := make([]model.HistorySavingsLedgerItem, 0)
+	for rows.Next() {
+		var item model.HistorySavingsLedgerItem
+		if err := rows.Scan(
+			&item.IDSavingsLedger,
+			&item.Source,
+			&item.Amount,
+			&item.BalanceAfter,
+			&item.Note,
+			&item.OccurredAt,
+		); err != nil {
+			return nil, fmt.Errorf("scan history savings ledger: %w", err)
+		}
+		items = append(items, item)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("iterate history savings ledger: %w", err)
+	}
+	return items, nil
+}

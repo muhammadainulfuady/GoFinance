@@ -1,0 +1,31 @@
+info:
+  name: Record Manual Saving (5.000)
+  type: http
+  seq: 5
+
+http:
+  method: POST
+  url: "{{baseUrl}}/sessions/today/transactions"
+  headers:
+    - name: Content-Type
+      value: application/json
+    - name: Authorization
+      value: Bearer {{token}}
+    - name: X-Timezone
+      value: "{{timezone}}"
+  body:
+    type: json
+    data: |-
+      {
+        "type": "MANUAL_SAVING",
+        "amount": 5000,
+        "note": "Nabung siang"
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

@@ -55,14 +55,8 @@ func TestSessionService_EditAndDeleteItems(t *testing.T) {
 	require.NoError(t, err)
 
 	allow1, err := sessionSvc.TakeAllowance(ctx, userA.IDUsers, model.TakeAllowanceRequest{
-		Amount: 20000,
-		Note:   "Jatah pagi",
-	}, "Asia/Jakarta")
-	require.NoError(t, err)
-
-	allow2, err := sessionSvc.TakeAllowance(ctx, userA.IDUsers, model.TakeAllowanceRequest{
-		Amount: 10000,
-		Note:   "Jatah tambahan",
+		Amount: 30000,
+		Note:   "Jatah harian",
 	}, "Asia/Jakarta")
 	require.NoError(t, err)
 	// main_balance=970.000, total_allowance=30.000
@@ -132,39 +126,52 @@ func TestSessionService_EditAndDeleteItems(t *testing.T) {
 	t.Run("edit allowance up and down adjusts main_balance and rejects below spent", func(t *testing.T) {
 		// Currently total_allowance=30.000, total_expense=10.000, main_balance=970.000
 		upRes, err := sessionSvc.UpdateAllowance(ctx, userA.IDUsers, allow1.Entry.IDAllowanceEntries, model.TakeAllowanceRequest{
-			Amount: 25000,
-			Note:   "Jatah pagi naik",
+			Amount: 35000,
+			Note:   "Sesuaikan jatah naik",
 		})
 		require.NoError(t, err)
 		assert.Equal(t, int64(965000), upRes.MainBalance)
 		assert.Equal(t, int64(35000), upRes.Session.TotalAllowance)
 
 		downRes, err := sessionSvc.UpdateAllowance(ctx, userA.IDUsers, allow1.Entry.IDAllowanceEntries, model.TakeAllowanceRequest{
-			Amount: 18000,
-			Note:   "Jatah pagi turun",
+			Amount: 25000,
+			Note:   "Sesuaikan jatah turun",
 		})
 		require.NoError(t, err)
-		assert.Equal(t, int64(972000), downRes.MainBalance)
-		assert.Equal(t, int64(28000), downRes.Session.TotalAllowance)
+		assert.Equal(t, int64(975000), downRes.MainBalance)
+		assert.Equal(t, int64(25000), downRes.Session.TotalAllowance)
 
-		// Deleting allow1 (18.000) would drop total_allowance to 10.000 == spent (10.000) -> allowed!
-		// But lowering allow1 to 1.000 (total_allowance=11.000) then deleting allow2 (10.000) would drop total to 1.000 < 10.000 -> rejected!
+		// Lowering allowance below spent (10.000) or deleting while spent > 0 must be rejected.
 		_, err = sessionSvc.UpdateAllowance(ctx, userA.IDUsers, allow1.Entry.IDAllowanceEntries, model.TakeAllowanceRequest{
 			Amount: 5000,
-			Note:   "Jatah pagi 5rb",
+			Note:   "Jatah kekecilan",
 		})
-		require.NoError(t, err)
-		// total_allowance=15.000, main_balance=985.000, spent=10.000
-
-		_, err = sessionSvc.DeleteAllowance(ctx, userA.IDUsers, allow2.Entry.IDAllowanceEntries)
 		require.ErrorIs(t, err, ErrAllowanceBelowSpent)
 
-		// Lowering allow1 to 0 or 2.000 -> total_allowance=12.000 >= 10.000 OK; 1.000 -> 11.000 OK; deleting allow1 when total becomes 10.000 == spent -> OK
+		_, err = sessionSvc.DeleteAllowance(ctx, userA.IDUsers, allow1.Entry.IDAllowanceEntries)
+		require.ErrorIs(t, err, ErrAllowanceBelowSpent)
+
+		// Delete the expense so spent = 0, then DeleteAllowance succeeds and allows re-taking once.
+		_, err = sessionSvc.DeleteTransaction(ctx, userA.IDUsers, txEat.Transaction.IDDailyTransactions)
+		require.NoError(t, err)
+
 		delAllow1, err := sessionSvc.DeleteAllowance(ctx, userA.IDUsers, allow1.Entry.IDAllowanceEntries)
 		require.NoError(t, err)
-		assert.Equal(t, int64(990000), delAllow1.MainBalance)
-		assert.Equal(t, int64(10000), delAllow1.Session.TotalAllowance)
-		assert.Equal(t, int64(0), delAllow1.Session.RemainingAllowance)
+		assert.Equal(t, int64(1000000), delAllow1.MainBalance)
+		assert.Equal(t, int64(0), delAllow1.Session.TotalAllowance)
+
+		allow1, err = sessionSvc.TakeAllowance(ctx, userA.IDUsers, model.TakeAllowanceRequest{
+			Amount: 20000,
+			Note:   "Ambil jatah ulang",
+		}, "Asia/Jakarta")
+		require.NoError(t, err)
+
+		txEat, err = sessionSvc.RecordTransaction(ctx, userA.IDUsers, model.CreateTransactionRequest{
+			Type:   model.TxTypeExpense,
+			Amount: 10000,
+			Note:   "Makan",
+		}, "Asia/Jakarta")
+		require.NoError(t, err)
 	})
 
 	t.Run("cross-user IDOR returns ErrNotFound", func(t *testing.T) {
@@ -173,7 +180,7 @@ func TestSessionService_EditAndDeleteItems(t *testing.T) {
 		})
 		require.ErrorIs(t, err, ErrNotFound)
 
-		_, err = sessionSvc.DeleteAllowance(ctx, userB.IDUsers, allow2.Entry.IDAllowanceEntries)
+		_, err = sessionSvc.DeleteAllowance(ctx, userB.IDUsers, allow1.Entry.IDAllowanceEntries)
 		require.ErrorIs(t, err, ErrNotFound)
 	})
 
@@ -192,12 +199,12 @@ func TestSessionService_EditAndDeleteItems(t *testing.T) {
 		_, err = sessionSvc.DeleteTransaction(ctx, userA.IDUsers, txEat.Transaction.IDDailyTransactions)
 		require.ErrorIs(t, err, ErrSessionAlreadyClosed)
 
-		_, err = sessionSvc.UpdateAllowance(ctx, userA.IDUsers, allow2.Entry.IDAllowanceEntries, model.TakeAllowanceRequest{
+		_, err = sessionSvc.UpdateAllowance(ctx, userA.IDUsers, allow1.Entry.IDAllowanceEntries, model.TakeAllowanceRequest{
 			Amount: 12000,
 		})
 		require.ErrorIs(t, err, ErrSessionAlreadyClosed)
 
-		_, err = sessionSvc.DeleteAllowance(ctx, userA.IDUsers, allow2.Entry.IDAllowanceEntries)
+		_, err = sessionSvc.DeleteAllowance(ctx, userA.IDUsers, allow1.Entry.IDAllowanceEntries)
 		require.ErrorIs(t, err, ErrSessionAlreadyClosed)
 	})
 }

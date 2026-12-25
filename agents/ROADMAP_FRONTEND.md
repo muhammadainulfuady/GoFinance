@@ -128,19 +128,19 @@ Acuan dokumen:
 
 ---
 
-## Phase F09 — Panel Jatah Hari Ini & Modal Ambil/Tambah Jatah
+## Phase F09 — Panel Jatah Hari Ini & Modal Ambil / Sesuaikan Jatah
 **Target File**:
 - `frontend/src/components/session/AllowancePanel.tsx`
 - `frontend/src/components/session/AllowanceModal.tsx`
 
 **Checklist**:
 - [ ] Bangun `AllowancePanel` dengan 3 tampilan state sesi:
-  - `NONE`: belum ada jatah hari ini -> ajakan & tombol utama **Ambil Jatah Hari Ini**.
-  - `OPEN`: tampilkan `Sisa Jatah` menonjol, progress bar pemakaian (`Terpakai` vs `Total Jatah`), tombol **+ Tambah Jatah**, tombol **Catat Transaksi**, dan tombol **Selesai Hari Ini**.
+  - `NONE`: belum ada jatah hari ini -> ajakan & tombol utama **Ambil Jatah Hari Ini** (`POST`).
+  - `OPEN`: tampilkan `Sisa Jatah` menonjol, progress bar pemakaian (`Terpakai` vs `Total Jatah`), tombol **Sesuaikan Jatah** (`PUT`), tombol **Catat Transaksi**, dan tombol **Selesai Hari Ini**.
   - `CLOSED_MANUAL` / `CLOSED_AUTO`: tampilkan status **Hari Ini Selesai & Terkunci** beserta rekap akhir dan info bahwa jatah baru bisa diambil lagi pukul `00:00`.
-- [ ] Bangun `AllowanceModal`: mendukung mode **Ambil/Tambah Baru** dan **Edit Nominal Jatah**, lengkap dengan preset cepat (`10.000`, `20.000`, `50.000`) + input custom + catatan opsional.
+- [ ] Bangun `AllowanceModal`: mendukung mode **Ambil Jatah Awal** (`POST`) dan mode **Sesuaikan Jatah** (`PUT` untuk mengubah nominal jatah aktif saat sesi `OPEN`), lengkap dengan preset cepat (`10.000`, `20.000`, `50.000`) + input custom + catatan opsional.
 
-**Done**: User dapat mengambil jatah harian maupun menambah jatah darurat saat sesi `OPEN`, dan terkunci rapi setelah hari ditutup.
+**Done**: User dapat mengambil jatah harian 1x saat `NONE`, menyesuaikan nominalnya saat `OPEN`, dan terkunci rapi setelah hari ditutup.
 
 ---
 
@@ -151,9 +151,9 @@ Acuan dokumen:
 **Checklist**:
 - [ ] Bangun `TransactionModal` dengan tab pemilih tipe yang jelas: **Pengeluaran / Jajan** vs **Nabung Manual**.
 - [ ] Dukung mode **Catat Baru** dan mode **Edit** (untuk mengoreksi salah input seperti `9.000` -> `10.000`), lengkap dengan preset cepat + input custom + keterangan.
-- [ ] **Shortcut Anti-Minus**: jika API mengembalikan error `INSUFFICIENT_ALLOWANCE`, tampilkan pesan sisa jatah yang tersisa beserta tombol **"Ambil Jatah Tambahan Sekarang"** yang langsung membuka `AllowanceModal` dengan rekomendasi nominal selisih yang dibutuhkan.
+- [ ] **Shortcut Anti-Minus**: jika API mengembalikan error `INSUFFICIENT_ALLOWANCE`, tampilkan pesan sisa jatah yang tersisa beserta tombol **"Sesuaikan Jatah Sekarang"** yang langsung membuka `AllowanceModal` dalam mode **Sesuaikan Jatah (`PUT`)** dengan rekomendasi nominal baru (`total_allowance` saat ini + selisih `shortfall`).
 
-**Done**: Transaksi melebihi sisa jatah tertolak dengan umpan balik jelas dan shortcut menuju Ambil Jatah Tambahan berfungsi instan.
+**Done**: Transaksi melebihi sisa jatah tertolak dengan umpan balik jelas dan shortcut menuju **Sesuaikan Jatah** berfungsi instan.
 
 ---
 

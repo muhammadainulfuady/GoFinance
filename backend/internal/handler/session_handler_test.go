@@ -112,6 +112,21 @@ func TestSessionHandler_TakeAllowance(t *testing.T) {
 		assert.Equal(t, float64(980000), data["main_balance"])
 	})
 
+	t.Run("409 ALLOWANCE_ALREADY_TAKEN when allowance already taken today", func(t *testing.T) {
+		router := setupRouter(&stubSessionService{
+			takeAllowanceFn: func(context.Context, uint64, model.TakeAllowanceRequest, string) (*model.TakeAllowanceResponseData, error) {
+				return nil, service.ErrAllowanceAlreadyTaken
+			},
+		})
+
+		req := httptest.NewRequest(http.MethodPost, "/api/v1/sessions/today/allowance", strings.NewReader(`{"amount":20000}`))
+		req.Header.Set("Authorization", "Bearer valid")
+		rec := httptest.NewRecorder()
+		router.ServeHTTP(rec, req)
+
+		assert.Equal(t, http.StatusConflict, rec.Code)
+	})
+
 	t.Run("409 when session already closed", func(t *testing.T) {
 		router := setupRouter(&stubSessionService{
 			takeAllowanceFn: func(context.Context, uint64, model.TakeAllowanceRequest, string) (*model.TakeAllowanceResponseData, error) {

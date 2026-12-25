@@ -1,0 +1,30 @@
+info:
+  name: Take Allowance (20.000)
+  type: http
+  seq: 1
+
+http:
+  method: POST
+  url: "{{baseUrl}}/sessions/today/allowance"
+  headers:
+    - name: Content-Type
+      value: application/json
+    - name: Authorization
+      value: Bearer {{token}}
+    - name: X-Timezone
+      value: "{{timezone}}"
+  body:
+    type: json
+    data: |-
+      {
+        "amount": 50000,
+        "note": "Jajan hari ini"
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

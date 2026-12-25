@@ -56,7 +56,7 @@ func TestSessionService_RecordTransaction(t *testing.T) {
 		assert.Nil(t, res)
 	})
 
-	_, err = sessionSvc.TakeAllowance(ctx, user.IDUsers, model.TakeAllowanceRequest{
+	allowRes, err := sessionSvc.TakeAllowance(ctx, user.IDUsers, model.TakeAllowanceRequest{
 		Amount: 20000,
 		Note:   "Jatah harian",
 	}, "Asia/Jakarta")
@@ -115,11 +115,11 @@ func TestSessionService_RecordTransaction(t *testing.T) {
 		assert.Equal(t, int64(3000), allowErr.Shortfall)
 	})
 
-	t.Run("emergency allowance shortcut allows subsequent transaction", func(t *testing.T) {
-		_, err := sessionSvc.TakeAllowance(ctx, user.IDUsers, model.TakeAllowanceRequest{
-			Amount: 10000,
-			Note:   "Tambahan darurat",
-		}, "Asia/Jakarta")
+	t.Run("adjust allowance shortcut allows subsequent transaction", func(t *testing.T) {
+		_, err := sessionSvc.UpdateAllowance(ctx, user.IDUsers, allowRes.Entry.IDAllowanceEntries, model.TakeAllowanceRequest{
+			Amount: 30000,
+			Note:   "Sesuaikan jatah darurat",
+		})
 		require.NoError(t, err)
 
 		res, err := sessionSvc.RecordTransaction(ctx, user.IDUsers, model.CreateTransactionRequest{

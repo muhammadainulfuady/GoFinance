@@ -71,7 +71,8 @@ Seluruh response API (sukses maupun error) **selalu** mengembalikan tepat 4 key 
 | `404` | `NOT_FOUND` | `null` | Item `:id` atau riwayat `:date` tidak ada / bukan milik user login |
 | `409` | `EMAIL_ALREADY_EXISTS` | `null` | Email sudah terdaftar saat register |
 | `409` | `NO_ACTIVE_SESSION` | `null` | Mencatat transaksi atau menutup hari sebelum mengambil jatah hari ini |
-| `409` | `SESSION_ALREADY_CLOSED` | `null` | Mencoba ambil/tambah jatah, catat, edit, atau hapus pada hari yang sudah selesai (`CLOSED_MANUAL` / `CLOSED_AUTO`) |
+| `409` | `ALLOWANCE_ALREADY_TAKEN` | `null` | Mencoba mengambil jatah lagi via `POST` saat jatah hari ini sudah diambil (gunakan `PUT` untuk **Sesuaikan Jatah**) |
+| `409` | `SESSION_ALREADY_CLOSED` | `null` | Mencoba ambil jatah, sesuaikan jatah, catat, edit, atau hapus pada hari yang sudah selesai (`CLOSED_MANUAL` / `CLOSED_AUTO`) |
 | `422` | `VALIDATION_ERROR` | `{ error_code, details }` | Input gagal validasi (`validator/v10`), rincian per field ada di `details` |
 | `422` | `INSUFFICIENT_MAIN_BALANCE` | `{ error_code, details }` | Nominal ambil jatah atau kurangi saldo melebihi `main_balance` |
 | `422` | `INSUFFICIENT_ALLOWANCE` | `{ error_code, details }` | Nominal transaksi (atau kenaikan edit) melebihi `remaining_allowance` |
@@ -377,7 +378,7 @@ Mengambil log seluruh dana masuk **Tabungan** (terpisah dari Saldo Utama).
 ## 4. Jatah & Transaksi Hari Ini *(JWT Wajib)*
 
 ### `POST /api/v1/sessions/today/allowance`
-Mengambil jatah harian pertama kali atau menambah jatah tambahan di hari yang sama selama sesi masih `OPEN`.
+Mengambil jatah harian **1 kali** untuk membuka sesi hari dengan status `OPEN`. Jika jatah hari ini sudah diambil, endpoint ini menolak permintaan dan perubahan nominal harus menggunakan `PUT /api/v1/sessions/today/allowance/:id` (**Sesuaikan Jatah**).
 
 **Request Body**:
 ```json
@@ -413,12 +414,12 @@ Mengambil jatah harian pertama kali atau menambah jatah tambahan di hari yang sa
   }
 }
 ```
-*(Kemungkinan error: `409 SESSION_ALREADY_CLOSED`, `422 INSUFFICIENT_MAIN_BALANCE`)*
+*(Kemungkinan error: `409 ALLOWANCE_ALREADY_TAKEN`, `409 SESSION_ALREADY_CLOSED`, `422 INSUFFICIENT_MAIN_BALANCE`)*
 
 ---
 
 ### `PUT /api/v1/sessions/today/allowance/:id`
-Mengedit nominal/catatan pengambilan jatah saat sesi masih `OPEN`.
+Menyesuaikan nominal atau catatan jatah hari ini (**Sesuaikan Jatah**) saat sesi masih `OPEN`.
 
 **Request Body**:
 ```json
@@ -526,12 +527,12 @@ Mencatat transaksi **Pengeluaran (`EXPENSE`)** atau **Nabung Manual (`MANUAL_SAV
 }
 ```
 
-**Error `422` (`INSUFFICIENT_ALLOWANCE` — Pemicu Shortcut Ambil Jatah Tambahan)**:
+**Error `422` (`INSUFFICIENT_ALLOWANCE` — Pemicu Shortcut Sesuaikan Jatah)**:
 ```json
 {
   "code": 422,
   "status": "error",
-  "message": "Sisa jatah hari ini tidak cukup. Ambil jatah tambahan terlebih dahulu.",
+  "message": "Sisa jatah hari ini tidak cukup. Sesuaikan jatah terlebih dahulu.",
   "data": {
     "error_code": "INSUFFICIENT_ALLOWANCE",
     "details": {

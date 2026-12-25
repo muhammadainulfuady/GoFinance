@@ -12,13 +12,13 @@ Setiap perubahan kode wajib menjaga aturan berikut tanpa pengecualian:
 
 1. **Pemisahan Tiga Kantong Dana**
    - **Saldo Utama (Saldo Besar)**: Sumber dana induk. Bisa ditambah (top-up) atau dikurangi secara manual. Berkurang otomatis setiap kali pengguna mengambil jatah harian.
-   - **Jatah Hari Ini**: Amplop operasional harian yang diambil dari Saldo Utama. Dalam hari yang sama, pengguna **boleh mengambil/menambah jatah lagi** jika darurat **selama sesi hari masih berjalan**, dan setiap pengambilan wajib mencatat timestamp.
+   - **Jatah Hari Ini**: Amplop operasional harian yang diambil dari Saldo Utama. Dalam hari yang sama, pengguna **hanya boleh mengambil jatah 1 kali** melalui tombol **Ambil Jatah** untuk membuka sesi hari; jika perlu menambah atau mengubah nominal saat darurat, pengguna melakukannya lewat fitur **Sesuaikan Jatah** **selama sesi hari masih berjalan**, dan setiap aktivitas wajib mencatat timestamp.
    - **Tabungan**: Kantong terpisah sepenuhnya dari Saldo Utama (_"saldo ya saldo, nabung ya nabung"_). Tabungan **tidak boleh** tercampur dengan perhitungan Saldo Utama, tidak otomatis terpotong untuk jatah harian, dan **tidak memiliki fitur tarik/kurangi manual** (_"gak perlu diotak-atik"_). Nilai Tabungan hanya dapat berkurang otomatis jika transaksi Nabung Manual pada sesi hari berjalan diedit turun atau dihapus.
 
 2. **Transaksi di Dalam Jatah Harian**
    - **Pengeluaran / Jajan**: Mengurangi sisa jatah hari ini.
    - **Nabung Manual**: Mengurangi sisa jatah hari ini dan **langsung menambah Tabungan** saat transaksi dicatat.
-   - **Aturan Anti-Minus (Strict Allowance)**: Jika nominal pengeluaran atau nabung manual melebihi sisa jatah hari ini, sistem **wajib menolak** transaksi dan menawarkan shortcut untuk **Ambil Jatah Tambahan** dari Saldo Utama terlebih dahulu.
+   - **Aturan Anti-Minus (Strict Allowance)**: Jika nominal pengeluaran atau nabung manual melebihi sisa jatah hari ini, sistem **wajib menolak** transaksi dan menawarkan shortcut untuk **Sesuaikan Jatah** dari Saldo Utama terlebih dahulu.
    - **Validasi Saldo Utama**: Pengambilan jatah tidak boleh melebihi Saldo Utama yang tersedia.
    - **Edit & Hapus (Hanya Saat Sesi Berjalan)**: Pengeditan atau penghapusan transaksi dan pengambilan jatah hanya diperbolehkan selama sesi hari masih aktif (belum ditutup). Perubahan wajib menyinkronkan `Sisa Jatah`, `Tabungan`, dan `Saldo Utama` secara konsisten tanpa melanggar aturan anti-minus.
 

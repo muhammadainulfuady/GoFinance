@@ -42,12 +42,12 @@ Sistem memisahkan keuangan pengguna menjadi 3 bagian yang independen:
 - Pengguna dapat melakukan **Tambah Saldo** atau **Kurangi Saldo** secara manual dengan catatan opsional.
 - Setiap perubahan manual dan pemotongan untuk jatah harian tercatat di riwayat mutasi Saldo Utama.
 
-### FR-02: Ambil & Tambah Jatah Harian
+### FR-02: Ambil & Sesuaikan Jatah Harian
 
 - Pengguna dapat menekan **Ambil Jatah** untuk memindahkan dana dari Saldo Utama ke Jatah Hari Ini.
 - Tersedia pilihan nominal cepat (misal `10.000`, `20.000`, `50.000`) dan input nominal bebas.
 - Pengambilan jatah **ditolak** jika nominal melebihi Saldo Utama saat ini.
-- Dalam satu hari (`00:00–23:59` waktu aktif), pengguna dapat menambah/mengambil jatah tambahan berkali-kali **selama sesi hari masih berjalan**.
+- Dalam satu hari (`00:00–23:59` waktu aktif), pengguna hanya dapat **mengambil jatah 1 kali** untuk membuka sesi hari; perubahan atau penambahan nominal darurat dilakukan melalui fitur **Sesuaikan Jatah** **selama sesi hari masih berjalan**.
 - Sistem mencatat waktu pengambilan hingga menit sesuai zona waktu aktif (contoh: `25 Des 2026, 10:30 WIB`).
 
 ### FR-03: Transaksi Jatah Harian (Pengeluaran & Nabung)
@@ -56,7 +56,7 @@ Di dalam sesi Jatah Hari Ini, pengguna dapat mencatat:
 
 - **Pengeluaran (Jajan/Makan/Lainnya)**: mengisi nominal dan keterangan singkat -> mengurangi `Sisa Jatah`.
 - **Nabung Manual**: mengisi nominal (dan keterangan opsional) -> mengurangi `Sisa Jatah` dan **langsung menambah `Tabungan`**.
-- **Validasi Ketat (Anti-Minus)**: jika nominal transaksi lebih besar dari `Sisa Jatah`, transaksi **ditolak** dan sistem menampilkan opsi cepat **"Ambil Jatah Tambahan"** dari Saldo Utama.
+- **Validasi Ketat (Anti-Minus)**: jika nominal transaksi lebih besar dari `Sisa Jatah`, transaksi **ditolak** dan sistem menampilkan opsi cepat **"Sesuaikan Jatah"** dari Saldo Utama.
 - **Edit & Hapus (Selama Sesi Berjalan)**: Selama hari masih aktif (belum ditutup), pengguna dapat **mengedit** nominal/keterangan (contoh: salah catat makan `9.000` padahal `10.000`) maupun **menghapus** transaksi atau pengambilan jatah.
   - Perubahan otomatis menyinkronkan `Sisa Jatah`, `Tabungan` (untuk transaksi nabung), dan `Saldo Utama` (untuk pengambilan jatah).
   - Tetap berlaku aturan anti-minus: edit kenaikan nominal tidak boleh melebihi `Sisa Jatah` (atau `Saldo Utama` untuk jatah), dan pengurangan/hapus jatah tidak boleh membuat total jatah lebih kecil dari transaksi yang sudah tercatat.
@@ -106,9 +106,9 @@ Berdasarkan contoh kasus pengguna:
 
 ## 5. Edge Cases & Aturan Tambahan
 
-1. **Jajan melebihi sisa jatah**: Misal sisa jatah `Rp 5.000` lalu ingin catat makan `Rp 8.000` -> sistem menolak dan memberi tombol cepat **"Tambah Jatah dari Saldo Utama"**.
+1. **Jajan melebihi sisa jatah**: Misal sisa jatah `Rp 5.000` lalu ingin catat makan `Rp 8.000` -> sistem menolak dan memberi tombol cepat **"Sesuaikan Jatah dari Saldo Utama"**.
 2. **Selesai Hari Ini diklik dengan sisa `Rp 0`**: Sesi tetap ditutup rapi tanpa membuat mutasi tabungan `Rp 0`.
-3. **Kunci Disiplin Setelah "Selesai Hari Ini"**: Penambahan/top-up nominal jatah hanya boleh dilakukan selama sesi hari tersebut **masih berjalan**. Setelah pengguna menekan **Selesai Hari Ini** (atau hari ditutup otomatis pukul `00:00`), sesi hari itu **terkunci total** — tidak boleh mengambil atau menambah jatah lagi di tanggal yang sama sampai pergantian hari berikutnya (`00:00`).
+3. **Kunci Disiplin Setelah "Selesai Hari Ini"**: Penyesuaian nominal jatah hanya boleh dilakukan selama sesi hari tersebut **masih berjalan**. Setelah pengguna menekan **Selesai Hari Ini** (atau hari ditutup otomatis pukul `00:00`), sesi hari itu **terkunci total** — tidak boleh mengambil atau menyesuaikan jatah lagi di tanggal yang sama sampai pergantian hari berikutnya (`00:00`).
 4. **Aplikasi tidak dibuka beberapa hari**: Hanya sesi terakhir yang masih terbuka yang di-auto-close per `00:00` setelah tanggal sesi tersebut; hari-hari kosong di antaranya tidak menghasilkan log palsu.
 
 ---

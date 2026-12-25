@@ -53,6 +53,53 @@ func NewSessionRepository(db *sql.DB) *SessionRepository {
 	return &SessionRepository{db: db}
 }
 
+// FindByUserAndDate retrieves a user's session for sessionDate without locking.
+func (r *SessionRepository) FindByUserAndDate(ctx context.Context, exec DBTX, idUsers uint64, sessionDate string) (*DailySession, error) {
+	if exec == nil {
+		exec = r.db
+	}
+	const query = `
+		SELECT id_daily_sessions, id_users, session_date, timezone, status,
+		       total_allowance, total_expense, total_manual_saving, swept_to_savings,
+		       closed_at, created_at, updated_at
+		FROM daily_sessions
+		WHERE id_users = ? AND session_date = ?
+		LIMIT 1
+	`
+	return scanSession(exec.QueryRowContext(ctx, query, idUsers, sessionDate))
+}
+
+// ListByUser returns all daily_sessions for idUsers ordered newest session_date first.
+func (r *SessionRepository) ListByUser(ctx context.Context, idUsers uint64) ([]*DailySession, error) {
+	const query = `
+		SELECT id_daily_sessions, id_users, session_date, timezone, status,
+		       total_allowance, total_expense, total_manual_saving, swept_to_savings,
+		       closed_at, created_at, updated_at
+		FROM daily_sessions
+		WHERE id_users = ?
+		ORDER BY session_date DESC, id_daily_sessions DESC
+	`
+
+	rows, err := r.db.QueryContext(ctx, query, idUsers)
+	if err != nil {
+		return nil, fmt.Errorf("list daily sessions: %w", err)
+	}
+	defer func() { _ = rows.Close() }()
+
+	sessions := make([]*DailySession, 0)
+	for rows.Next() {
+		s, err := scanSessionRows(rows)
+		if err != nil {
+			return nil, err
+		}
+		sessions = append(sessions, s)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("iterate daily sessions: %w", err)
+	}
+	return sessions, nil
+}
+
 // FindByIDAndUserForUpdate locks and retrieves a daily_sessions row by id_daily_sessions and id_users.
 func (r *SessionRepository) FindByIDAndUserForUpdate(ctx context.Context, tx *sql.Tx, idDailySessions, idUsers uint64) (*DailySession, error) {
 	const query = `

@@ -1,0 +1,31 @@
+info:
+  name: Adjust Main Balance (DEDUCT)
+  type: http
+  seq: 3
+
+http:
+  method: POST
+  url: "{{baseUrl}}/wallet/adjust"
+  headers:
+    - name: Content-Type
+      value: application/json
+    - name: Authorization
+      value: Bearer {{token}}
+    - name: X-Timezone
+      value: "{{timezone}}"
+  body:
+    type: json
+    data: |-
+      {
+        "type": "DEDUCT",
+        "amount": 50000,
+        "note": "Tarik tunai"
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

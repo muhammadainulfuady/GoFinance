@@ -131,8 +131,8 @@ Semua route selain `/api/v1/auth/*` dan `/api/v1/health` wajib melewati middlewa
 - `GET /api/v1/savings/ledger` — Riwayat dana masuk `Tabungan` (Nabung Manual vs Sisa Otomatis)
 
 ### Jatah & Transaksi Hari Ini
-- `POST /api/v1/sessions/today/allowance` — Ambil atau tambah jatah harian dari `Saldo Utama`
-- `PUT /api/v1/sessions/today/allowance/:id` — Edit pengambilan jatah *(hanya saat sesi hari masih berjalan)*
+- `POST /api/v1/sessions/today/allowance` — Ambil jatah harian awal dari `Saldo Utama` (maksimal 1 kali per hari)
+- `PUT /api/v1/sessions/today/allowance/:id` — **Sesuaikan Jatah** / edit nominal & catatan jatah *(hanya saat sesi hari masih berjalan)*
 - `DELETE /api/v1/sessions/today/allowance/:id` — Hapus pengambilan jatah *(hanya saat sesi hari masih berjalan, cek anti-minus)*
 - `POST /api/v1/sessions/today/transactions` — Catat transaksi (`EXPENSE` atau `MANUAL_SAVING`)
 - `PUT /api/v1/sessions/today/transactions/:id` — Edit transaksi *(hanya saat sesi hari masih berjalan)*
@@ -152,7 +152,7 @@ Semua route selain `/api/v1/auth/*` dan `/api/v1/health` wajib melewati middlewa
   - Di layar tablet/desktop (`>= 768px`): layout menyesuaikan menjadi grid proporsional (misal kolom kiri untuk kartu **Saldo Utama**, kartu **Tabungan** terpisah, dan aksi **Jatah Hari Ini**; kolom kanan untuk **Timeline Aktivitas Hari Ini**).
 - **Komponen & Props Terstruktur**:
   - Komponen reusable dengan props bertipe eksplisit (misal `SaldoCard`, `TabunganCard`, `AllowanceProgress`, `TransactionModal`, `AllowanceModal`, `TimelineList`) menggunakan ikon dari `react-icons/bi`.
-  - Saat transaksi ditolak karena `nominal > Sisa Jatah`, modal menampilkan pesan error dan tombol shortcut langsung untuk membuka form **Ambil Jatah Tambahan**.
+  - Saat transaksi ditolak karena `nominal > Sisa Jatah`, modal menampilkan pesan error dan tombol shortcut langsung untuk membuka form **Sesuaikan Jatah**.
 - **Halaman (`react-router-dom`)**:
   - `/login` & `/register`
   - `/` — Beranda (*Hari Ini*)
@@ -167,6 +167,6 @@ Semua route selain `/api/v1/auth/*` dan `/api/v1/health` wajib melewati middlewa
   1. Skenario utama PRD (`1.000.000` -> ambil jatah `20.000` -> makan `10.000` + nabung `5.000` -> tutup hari -> `Saldo Utama 980.000`, `Tabungan 10.000`).
   2. Validasi anti-minus saat catat transaksi > sisa jatah dan saat ambil jatah > Saldo Utama.
   3. Edit & hapus transaksi pengeluaran, nabung manual, serta pengambilan jatah saat sesi aktif (sinkronisasi saldo & penolakan jika melanggar batas).
-  4. Kunci disiplin setelah `Selesai Hari Ini`: menolak ambil/tambah jatah atau edit transaksi di hari yang sama.
+  4. Kunci disiplin: menolak `POST` ambil jatah kedua pada hari yang sama saat sesi sudah `OPEN` (`ALLOWANCE_ALREADY_TAKEN`), dan menolak ambil/sesuaikan jatah atau edit transaksi setelah `Selesai Hari Ini` (`SESSION_ALREADY_CLOSED`).
   5. Auto-close `00:00` untuk skenario tepat tengah malam dan *catch-up* saat aplikasi tidak dibuka beberapa hari.
   6. Isolasi data antar user (`user A` tidak bisa mengakses/mengubah data `user B`).

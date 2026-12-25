@@ -48,12 +48,14 @@ func TestSessionService_TakeAllowance(t *testing.T) {
 	})
 	require.NoError(t, err)
 
+	var day1SessionID uint64
 	t.Run("first allowance creates OPEN session and deducts main_balance", func(t *testing.T) {
 		res, err := sessionSvc.TakeAllowance(ctx, user.IDUsers, model.TakeAllowanceRequest{
 			Amount: 20000,
 			Note:   "Jatah harian",
 		}, "Asia/Jakarta")
 		require.NoError(t, err)
+		day1SessionID = res.Session.IDDailySessions
 
 		assert.Equal(t, int64(980000), res.MainBalance)
 		assert.Equal(t, int64(20000), res.Entry.Amount)
@@ -70,37 +72,32 @@ func TestSessionService_TakeAllowance(t *testing.T) {
 		assert.Equal(t, int64(980000), mutations.Items[0].BalanceAfter)
 	})
 
-	t.Run("emergency top-up allowance on same OPEN day appends entry", func(t *testing.T) {
+	t.Run("rejects taking second allowance on same OPEN day (must use UpdateAllowance)", func(t *testing.T) {
 		current = day1Morning.Add(4 * time.Hour) // 14:30 WIB
 		res, err := sessionSvc.TakeAllowance(ctx, user.IDUsers, model.TakeAllowanceRequest{
 			Amount: 15000,
-			Note:   "Darurat bensin",
+			Note:   "Coba ambil jatah kedua",
 		}, "Asia/Jakarta")
-		require.NoError(t, err)
-
-		assert.Equal(t, int64(965000), res.MainBalance)
-		assert.Equal(t, int64(35000), res.Session.TotalAllowance)
-		assert.Equal(t, int64(35000), res.Session.RemainingAllowance)
-
-		entries, err := sessionRepo.ListAllowanceEntriesBySession(ctx, db, res.Session.IDDailySessions)
-		require.NoError(t, err)
-		require.Len(t, entries, 2)
-		assert.Equal(t, int64(20000), entries[0].Amount)
-		assert.Equal(t, int64(15000), entries[1].Amount)
-	})
-
-	t.Run("rejects allowance exceeding main_balance", func(t *testing.T) {
-		res, err := sessionSvc.TakeAllowance(ctx, user.IDUsers, model.TakeAllowanceRequest{
-			Amount: 970000,
-			Note:   "Kebanyakan",
-		}, "Asia/Jakarta")
-		require.ErrorIs(t, err, ErrInsufficientMainBalance)
+		require.ErrorIs(t, err, ErrAllowanceAlreadyTaken)
 		assert.Nil(t, res)
+
+		entries, err := sessionRepo.ListAllowanceEntriesBySession(ctx, db, day1SessionID)
+		require.NoError(t, err)
+		require.Len(t, entries, 1)
 	})
 
 	t.Run("catches up overdue OPEN session from previous day before creating today's session", func(t *testing.T) {
-		// Advance clock to 26 Des 2026 09:00 WIB (02:00 UTC) while 25 Des still has 35.000 OPEN.
+		// Advance clock to 26 Des 2026 09:00 WIB (02:00 UTC) while 25 Des still has 20.000 OPEN.
 		current = time.Date(2026, 12, 26, 2, 0, 0, 0, time.UTC)
+
+		// Exceeding main_balance is rejected before creating today's session.
+		badRes, err := sessionSvc.TakeAllowance(ctx, user.IDUsers, model.TakeAllowanceRequest{
+			Amount: 990000,
+			Note:   "Kebanyakan",
+		}, "Asia/Jakarta")
+		require.ErrorIs(t, err, ErrInsufficientMainBalance)
+		assert.Nil(t, badRes)
+
 		res, err := sessionSvc.TakeAllowance(ctx, user.IDUsers, model.TakeAllowanceRequest{
 			Amount: 25000,
 			Note:   "Jatah hari kedua",
@@ -108,13 +105,13 @@ func TestSessionService_TakeAllowance(t *testing.T) {
 		require.NoError(t, err)
 
 		assert.Equal(t, "2026-12-26", res.Session.SessionDate)
-		assert.Equal(t, int64(940000), res.MainBalance)
+		assert.Equal(t, int64(955000), res.MainBalance)
 		assert.Equal(t, int64(25000), res.Session.TotalAllowance)
 
-		// Previous day's 35.000 should have been swept into savings at 26 Des 00:00 WIB (25 Des 17:00 UTC).
+		// Previous day's 20.000 should have been swept into savings at 26 Des 00:00 WIB (25 Des 17:00 UTC).
 		savings, err := walletSvc.GetSavingsLedger(ctx, user.IDUsers)
 		require.NoError(t, err)
-		assert.Equal(t, int64(35000), savings.SavingsBalance)
+		assert.Equal(t, int64(20000), savings.SavingsBalance)
 		require.Len(t, savings.Items, 1)
 		assert.Equal(t, model.SavingsSourceAutoSweep, savings.Items[0].Source)
 		assert.Equal(t, time.Date(2026, 12, 25, 17, 0, 0, 0, time.UTC), savings.Items[0].OccurredAt)

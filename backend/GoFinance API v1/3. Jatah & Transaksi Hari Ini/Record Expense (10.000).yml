@@ -1,0 +1,31 @@
+info:
+  name: Record Expense (10.000)
+  type: http
+  seq: 4
+
+http:
+  method: POST
+  url: "{{baseUrl}}/sessions/today/transactions"
+  headers:
+    - name: Content-Type
+      value: application/json
+    - name: Authorization
+      value: Bearer {{token}}
+    - name: X-Timezone
+      value: "{{timezone}}"
+  body:
+    type: json
+    data: |-
+      {
+        "type": "EXPENSE",
+        "amount": 10000,
+        "note": "Makan siang"
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
