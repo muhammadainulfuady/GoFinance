@@ -15,13 +15,14 @@ Acuan dokumen:
 **Fokus Belajar**: Struktur project Go (`cmd/` vs `internal/`), `go.mod`, parsing environment variable dengan `godotenv`.
 
 **Target File**:
-- `backend/go.mod`, `backend/.env.example`
-- `backend/internal/config/config.go`
+- `.gitignore`
+- `backend/go.mod`, `backend/.env.example`, `backend/.env`
+- `backend/internal/config/config.go`, `backend/internal/config/config_test.go`
 
 **Checklist**:
-- [ ] Inisialisasi `backend/go.mod` (`go 1.27+`) dan install dependensi inti (`httprouter`, `go-sql-driver/mysql`, `golang-migrate/v4`, `godotenv`, `validator/v10`, `golang-jwt/jwt/v5`, `golang.org/x/crypto`, `testify`).
-- [ ] Buat `.env.example` berisi `APP_PORT`, `DB_DSN`, `JWT_SECRET`, `JWT_TTL_HOURS`, dan `CORS_ALLOWED_ORIGINS`.
-- [ ] Implementasi `config.Load()` di `config.go` (mengembalikan error jelas jika `DB_DSN` atau `JWT_SECRET` kosong).
+- [x] Inisialisasi `backend/go.mod` (`go 1.27+`) dan install dependensi inti (`httprouter`, `go-sql-driver/mysql`, `golang-migrate/v4`, `godotenv`, `validator/v10`, `golang-jwt/jwt/v5`, `golang.org/x/crypto`, `testify`).
+- [x] Buat `.gitignore`, `.env.example`, dan `.env` lokal berisi `APP_ENV`, `APP_PORT`, `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`, `JWT_SECRET`, `JWT_TTL_HOURS`, `DEFAULT_TIMEZONE`, dan `CORS_ALLOWED_ORIGINS`.
+- [x] Implementasi `config.Load()` di `config.go` (merakit `DBDSN` dengan `parseTime=true&loc=UTC` dan mengembalikan error jelas jika `DB_NAME` / `JWT_SECRET` kosong atau `DEFAULT_TIMEZONE` tidak valid).
 
 **Done**: `go mod tidy` bersih dan unit test sederhana `config.Load()` lulus.
 
