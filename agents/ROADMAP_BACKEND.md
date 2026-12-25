@@ -36,9 +36,9 @@ Acuan dokumen:
 - `backend/internal/database/tx.go`
 
 **Checklist**:
-- [ ] Buat `NewMySQL(dsn string) (*sql.DB, error)` dengan `parseTime=true&loc=UTC` + konfigurasi `SetMaxOpenConns`, `SetMaxIdleConns`, `SetConnMaxLifetime`, dan `PingContext`.
-- [ ] Buat helper `WithTx(ctx, db, fn func(tx *sql.Tx) error) error` di `tx.go` (otomatis `Rollback` jika `fn` return error atau panic, `Commit` jika sukses).
-- [ ] Pastikan `import _ "time/tzdata"` disiapkan untuk entry point agar `time.LoadLocation("Asia/Jakarta")` selalu berhasil di Windows.
+- [x] Buat `NewMySQL(dsn string) (*sql.DB, error)` dengan `parseTime=true&loc=UTC` + konfigurasi `SetMaxOpenConns`, `SetMaxIdleConns`, `SetConnMaxLifetime`, dan `PingContext`.
+- [x] Buat helper `WithTx(ctx, db, fn func(tx *sql.Tx) error) error` di `tx.go` (otomatis `Rollback` jika `fn` return error atau panic, `Commit` jika sukses).
+- [x] Pastikan `import _ "time/tzdata"` disiapkan untuk entry point agar `time.LoadLocation("Asia/Jakarta")` selalu berhasil di Windows.
 
 **Done**: Koneksi ke MySQL lokal berhasil teruji dan helper `WithTx` siap dipakai repository/service.
 
