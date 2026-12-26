@@ -14,6 +14,7 @@ import (
 var allConfigKeys = []string{
 	"APP_ENV",
 	"APP_PORT",
+	"PORT",
 	"DB_HOST",
 	"DB_PORT",
 	"DB_USER",
@@ -24,6 +25,8 @@ var allConfigKeys = []string{
 	"JWT_TTL_HOURS",
 	"DEFAULT_TIMEZONE",
 	"CORS_ALLOWED_ORIGINS",
+	"AUTO_MIGRATE",
+	"UPLOAD_DIR",
 }
 
 func unsetForTest(t *testing.T, keys ...string) {
@@ -97,11 +100,17 @@ func TestLoad_CustomValuesFromEnvFile(t *testing.T) {
 
 func TestLoad_CustomDSNOverride(t *testing.T) {
 	unsetForTest(t, allConfigKeys...)
+	t.Setenv("PORT", "4000")
+	t.Setenv("AUTO_MIGRATE", "true")
+	t.Setenv("UPLOAD_DIR", "/app/uploads/avatars")
 	t.Setenv("DB_DSN", "user:pass@tcp(localhost:3306)/custom_db?parseTime=true&loc=UTC")
 	t.Setenv("JWT_SECRET", "super-secret-key")
 
 	cfg, err := Load()
 	require.NoError(t, err)
+	assert.Equal(t, "4000", cfg.AppPort)
+	assert.True(t, cfg.AutoMigrate)
+	assert.Equal(t, "/app/uploads/avatars", cfg.UploadDir)
 	assert.Equal(t, "user:pass@tcp(localhost:3306)/custom_db?parseTime=true&loc=UTC", cfg.DBDSN)
 }
 

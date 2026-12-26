@@ -32,8 +32,18 @@ func main() {
 		log.Fatalf("load config: %v", err)
 	}
 
-	initCtx, cancelInit := context.WithTimeout(context.Background(), 10*time.Second)
+	initCtx, cancelInit := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancelInit()
+
+	appLogger := middleware.NewLogger(cfg.AppEnv)
+
+	if cfg.AutoMigrate {
+		appLogger.Info("Running automatic database migrations...")
+		if err := database.RunMigrationsUp(initCtx, cfg.DBDSN); err != nil {
+			log.Fatalf("auto migrate: %v", err)
+		}
+		appLogger.Info("Database migrations are up to date")
+	}
 
 	db, err := database.NewMySQL(initCtx, cfg.DBDSN)
 	if err != nil {
@@ -41,7 +51,6 @@ func main() {
 	}
 	defer func() { _ = db.Close() }()
 
-	appLogger := middleware.NewLogger(cfg.AppEnv)
 	router, closeService := newRouter(db, cfg)
 	httpHandler := middleware.SecurityHeaders()(middleware.CORS(cfg.CORSAllowedOrigins)(middleware.Logger(appLogger)(router)))
 
@@ -138,7 +147,7 @@ func newRouter(db *sql.DB, cfg *config.Config) (*httprouter.Router, *service.Clo
 	sessionService := service.NewSessionService(db, walletRepo, sessionRepo, txRepo, cfg.DefaultTimezone)
 	closeService := service.NewCloseService(db, walletRepo, sessionRepo, cfg.DefaultTimezone)
 	dashboardService := service.NewDashboardService(db, userRepo, walletRepo, sessionRepo, txRepo, closeService, cfg.DefaultTimezone)
-	profileService := service.NewProfileService(userRepo, "uploads/avatars")
+	profileService := service.NewProfileService(userRepo, cfg.UploadDir)
 
 	healthHandler := handler.NewHealthHandler(db)
 	authHandler := handler.NewAuthHandler(authService)

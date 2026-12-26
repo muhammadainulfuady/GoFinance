@@ -15,14 +15,15 @@ import (
 )
 
 const (
-	defaultAppEnv          = "development"
-	defaultAppPort         = "8080"
-	defaultDBHost          = "127.0.0.1"
-	defaultDBPort          = "3306"
-	defaultDBUser          = "root"
-	defaultJWTTTLHours     = 168
-	defaultTimezone        = "Asia/Jakarta"
-	defaultCORSOrigin      = "http://localhost:5173"
+	defaultAppEnv      = "development"
+	defaultAppPort     = "8080"
+	defaultDBHost      = "127.0.0.1"
+	defaultDBPort      = "3306"
+	defaultDBUser      = "root"
+	defaultJWTTTLHours = 168
+	defaultTimezone    = "Asia/Jakarta"
+	defaultCORSOrigin  = "http://localhost:5173"
+	defaultUploadDir   = "uploads/avatars"
 )
 
 // Config holds application runtime settings loaded from environment variables.
@@ -39,6 +40,8 @@ type Config struct {
 	JWTTTL             time.Duration
 	DefaultTimezone    string
 	CORSAllowedOrigins []string
+	AutoMigrate        bool
+	UploadDir          string
 }
 
 // Load reads environment variables (optionally from given .env paths) and validates required settings.
@@ -55,7 +58,7 @@ func Load(envPaths ...string) (*Config, error) {
 	}
 
 	appEnv := valueOrDefault(os.Getenv("APP_ENV"), defaultAppEnv)
-	appPort := valueOrDefault(os.Getenv("APP_PORT"), defaultAppPort)
+	appPort := valueOrDefault(os.Getenv("APP_PORT"), valueOrDefault(os.Getenv("PORT"), defaultAppPort))
 
 	dbHost := valueOrDefault(os.Getenv("DB_HOST"), defaultDBHost)
 	dbPort := valueOrDefault(os.Getenv("DB_PORT"), defaultDBPort)
@@ -106,6 +109,9 @@ func Load(envPaths ...string) (*Config, error) {
 		origins = []string{defaultCORSOrigin}
 	}
 
+	autoMigrate := strings.EqualFold(strings.TrimSpace(os.Getenv("AUTO_MIGRATE")), "true")
+	uploadDir := valueOrDefault(os.Getenv("UPLOAD_DIR"), defaultUploadDir)
+
 	return &Config{
 		AppEnv:             appEnv,
 		AppPort:            appPort,
@@ -119,6 +125,8 @@ func Load(envPaths ...string) (*Config, error) {
 		JWTTTL:             time.Duration(ttlHours) * time.Hour,
 		DefaultTimezone:    defaultTZ,
 		CORSAllowedOrigins: origins,
+		AutoMigrate:        autoMigrate,
+		UploadDir:          uploadDir,
 	}, nil
 }
 

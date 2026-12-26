@@ -106,7 +106,9 @@ func newMigrator(db *sql.DB) (*migrate.Migrate, error) {
 		return nil, fmt.Errorf("open embedded migrations: %w", err)
 	}
 
-	dbDriver, err := migratemysql.WithInstance(db, &migratemysql.Config{})
+	dbDriver, err := migratemysql.WithInstance(db, &migratemysql.Config{
+		NoLock: true,
+	})
 	if err != nil {
 		return nil, fmt.Errorf("init mysql migrate driver: %w", err)
 	}

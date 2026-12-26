@@ -6,6 +6,7 @@ import (
 	"net"
 	"net/http"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -45,7 +46,7 @@ func NewRateLimiter(limit int, window time.Duration) *RateLimiter {
 // Wrap protects an httprouter.Handle with per-IP rate limiting.
 func (rl *RateLimiter) Wrap(next httprouter.Handle) httprouter.Handle {
 	return func(w http.ResponseWriter, r *http.Request, ps httprouter.Params) {
-		ip := extractClientIP(r.RemoteAddr)
+		ip := extractClientIP(r)
 		allowed, retryAfter := rl.allow(ip)
 		if !allowed {
 			secs := int(math.Ceil(retryAfter.Seconds()))
@@ -104,13 +105,19 @@ func (rl *RateLimiter) allow(ip string) (bool, time.Duration) {
 	return true, 0
 }
 
-func extractClientIP(remoteAddr string) string {
-	host, _, err := net.SplitHostPort(remoteAddr)
+func extractClientIP(r *http.Request) string {
+	if xff := strings.TrimSpace(r.Header.Get("X-Forwarded-For")); xff != "" {
+		first := strings.TrimSpace(strings.Split(xff, ",")[0])
+		if first != "" {
+			return first
+		}
+	}
+	host, _, err := net.SplitHostPort(r.RemoteAddr)
 	if err == nil && host != "" {
 		return host
 	}
-	if remoteAddr == "" {
+	if r.RemoteAddr == "" {
 		return "unknown"
 	}
-	return remoteAddr
+	return r.RemoteAddr
 }

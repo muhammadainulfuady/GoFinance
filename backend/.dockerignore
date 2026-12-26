@@ -1,0 +1,12 @@
+.env
+.env.*
+!.env.example
+.git
+bin/
+uploads/
+docs/
+GoFinance API v1/
+*.exe
+*.test
+*.out
+coverage.out
