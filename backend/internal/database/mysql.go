@@ -16,6 +16,7 @@ const (
 	defaultMaxOpenConns    = 25
 	defaultMaxIdleConns    = 10
 	defaultConnMaxLifetime = 5 * time.Minute
+	defaultConnMaxIdleTime = 2 * time.Minute
 	defaultPingTimeout     = 5 * time.Second
 )
 
@@ -34,6 +35,7 @@ func NewMySQL(ctx context.Context, dsn string) (*sql.DB, error) {
 	db.SetMaxOpenConns(defaultMaxOpenConns)
 	db.SetMaxIdleConns(defaultMaxIdleConns)
 	db.SetConnMaxLifetime(defaultConnMaxLifetime)
+	db.SetConnMaxIdleTime(defaultConnMaxIdleTime)
 
 	pingCtx, cancel := context.WithTimeout(ctx, defaultPingTimeout)
 	defer cancel()
@@ -59,5 +61,7 @@ func normalizeMySQLDSN(dsn string) (string, error) {
 
 	cfg.ParseTime = true
 	cfg.Loc = time.UTC
+	// Avoid 3-round-trip server-side PREPARE/EXECUTE/CLOSE per parameterized query over high-latency cloud links.
+	cfg.InterpolateParams = true
 	return cfg.FormatDSN(), nil
 }

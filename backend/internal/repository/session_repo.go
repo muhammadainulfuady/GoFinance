@@ -128,6 +128,37 @@ func (r *SessionRepository) FindByUserAndDateForUpdate(ctx context.Context, tx *
 	return scanSession(tx.QueryRowContext(ctx, query, idUsers, sessionDate))
 }
 
+// ListOpenSessionsByUser returns all OPEN sessions for idUsers without locking, ordered oldest first.
+func (r *SessionRepository) ListOpenSessionsByUser(ctx context.Context, idUsers uint64) ([]*DailySession, error) {
+	const query = `
+		SELECT id_daily_sessions, id_users, session_date, timezone, status,
+		       total_allowance, total_expense, total_manual_saving, swept_to_savings,
+		       closed_at, created_at, updated_at
+		FROM daily_sessions
+		WHERE id_users = ? AND status = 'OPEN'
+		ORDER BY session_date ASC
+	`
+
+	rows, err := r.db.QueryContext(ctx, query, idUsers)
+	if err != nil {
+		return nil, fmt.Errorf("list open sessions: %w", err)
+	}
+	defer func() { _ = rows.Close() }()
+
+	sessions := make([]*DailySession, 0)
+	for rows.Next() {
+		s, err := scanSessionRows(rows)
+		if err != nil {
+			return nil, err
+		}
+		sessions = append(sessions, s)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("iterate open sessions: %w", err)
+	}
+	return sessions, nil
+}
+
 // ListOpenSessionsByUserForUpdate locks and returns all OPEN sessions for idUsers ordered oldest first.
 func (r *SessionRepository) ListOpenSessionsByUserForUpdate(ctx context.Context, tx *sql.Tx, idUsers uint64) ([]*DailySession, error) {
 	const query = `

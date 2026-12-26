@@ -114,8 +114,29 @@ func (s *CloseService) CatchUpOpenSessions(ctx context.Context, idUsers uint64, 
 		nowUTC = s.now().UTC()
 	}
 
+	// Fast path: check lock-free if any OPEN session has actually passed 00:00 before opening a write transaction.
+	openSessions, err := s.sessionRepo.ListOpenSessionsByUser(ctx, idUsers)
+	if err != nil {
+		return nil, err
+	}
+	hasOverdue := false
+	for _, sess := range openSessions {
+		sessLoc, _ := timezone.ResolveWithDefault(sess.Timezone, s.defaultTimezone)
+		midnightUTC, err := timezone.NextMidnightUTC(sess.SessionDate, sessLoc)
+		if err != nil {
+			return nil, fmt.Errorf("compute midnight for session %d: %w", sess.IDDailySessions, err)
+		}
+		if !nowUTC.Before(midnightUTC) {
+			hasOverdue = true
+			break
+		}
+	}
+	if !hasOverdue {
+		return []model.AutoClosedNoticeDTO{}, nil
+	}
+
 	var notices []model.AutoClosedNoticeDTO
-	err := database.WithTx(ctx, s.db, func(tx *sql.Tx) error {
+	err = database.WithTx(ctx, s.db, func(tx *sql.Tx) error {
 		wallet, err := s.walletRepo.FindByUserIDForUpdate(ctx, tx, idUsers)
 		if err != nil {
 			if errors.Is(err, repository.ErrNotFound) {

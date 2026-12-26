@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"sync"
 	"time"
 
 	"gofinance/internal/model"
@@ -52,17 +53,34 @@ func (s *DashboardService) GetDashboard(ctx context.Context, idUsers uint64, raw
 	now := s.now().UTC()
 	loc, tzName := timezone.ResolveWithDefault(rawTimezone, s.defaultTimezone)
 
-	if user, err := s.userRepo.FindByID(ctx, idUsers); err == nil {
+	var (
+		user    *model.User
+		userErr error
+		notices []model.AutoClosedNoticeDTO
+		cuErr   error
+		wg1     sync.WaitGroup
+	)
+	wg1.Add(2)
+	go func() {
+		defer wg1.Done()
+		user, userErr = s.userRepo.FindByID(ctx, idUsers)
+	}()
+	go func() {
+		defer wg1.Done()
+		notices, cuErr = s.closeService.CatchUpOpenSessions(ctx, idUsers, now)
+	}()
+	wg1.Wait()
+
+	if cuErr != nil {
+		return nil, cuErr
+	}
+
+	if userErr == nil && user != nil {
 		if _, ok := timezone.IsValid(rawTimezone); ok && tzName != user.Timezone {
 			_ = s.userRepo.UpdateTimezone(ctx, idUsers, tzName, now)
 		} else if !ok {
 			loc, tzName = timezone.ResolveWithDefault(user.Timezone, s.defaultTimezone)
 		}
-	}
-
-	notices, err := s.closeService.CatchUpOpenSessions(ctx, idUsers, now)
-	if err != nil {
-		return nil, err
 	}
 
 	var lastAutoClosed *model.AutoClosedNoticeDTO
@@ -71,29 +89,61 @@ func (s *DashboardService) GetDashboard(ctx context.Context, idUsers uint64, raw
 		lastAutoClosed = &latest
 	}
 
-	wallet, err := s.walletRepo.FindByUserID(ctx, nil, idUsers)
-	if err != nil {
-		if errors.Is(err, repository.ErrNotFound) {
+	todayDate := timezone.LocalDate(now, loc)
+
+	var (
+		wallet    *repository.Wallet
+		walletErr error
+		sess      *repository.DailySession
+		sessErr   error
+		wg2       sync.WaitGroup
+	)
+	wg2.Add(2)
+	go func() {
+		defer wg2.Done()
+		wallet, walletErr = s.walletRepo.FindByUserID(ctx, nil, idUsers)
+	}()
+	go func() {
+		defer wg2.Done()
+		sess, sessErr = s.sessionRepo.FindByUserAndDate(ctx, nil, idUsers, todayDate)
+	}()
+	wg2.Wait()
+
+	if walletErr != nil {
+		if errors.Is(walletErr, repository.ErrNotFound) {
 			return nil, ErrWalletNotFound
 		}
-		return nil, err
+		return nil, walletErr
+	}
+	if sessErr != nil && !errors.Is(sessErr, repository.ErrNotFound) {
+		return nil, sessErr
 	}
 
-	todayDate := timezone.LocalDate(now, loc)
 	var todaySessionDTO *model.DashboardSessionDTO
-
-	sess, err := s.sessionRepo.FindByUserAndDate(ctx, nil, idUsers, todayDate)
-	if err != nil && !errors.Is(err, repository.ErrNotFound) {
-		return nil, err
-	}
 	if sess != nil {
-		entries, err := s.sessionRepo.ListAllowanceEntriesBySession(ctx, nil, sess.IDDailySessions)
-		if err != nil {
-			return nil, err
+		var (
+			entries    []model.AllowanceEntryDTO
+			entriesErr error
+			txs        []model.DailyTransactionDTO
+			txsErr     error
+			wg3        sync.WaitGroup
+		)
+		wg3.Add(2)
+		go func() {
+			defer wg3.Done()
+			entries, entriesErr = s.sessionRepo.ListAllowanceEntriesBySession(ctx, nil, sess.IDDailySessions)
+		}()
+		go func() {
+			defer wg3.Done()
+			txs, txsErr = s.txRepo.ListTransactionsBySession(ctx, nil, sess.IDDailySessions)
+		}()
+		wg3.Wait()
+
+		if entriesErr != nil {
+			return nil, entriesErr
 		}
-		txs, err := s.txRepo.ListTransactionsBySession(ctx, nil, sess.IDDailySessions)
-		if err != nil {
-			return nil, err
+		if txsErr != nil {
+			return nil, txsErr
 		}
 		todaySessionDTO = &model.DashboardSessionDTO{
 			IDDailySessions:    sess.IDDailySessions,
@@ -168,17 +218,38 @@ func (s *DashboardService) GetHistoryDetail(ctx context.Context, idUsers uint64,
 		return nil, fmt.Errorf("find history session %s: %w", sessionDate, err)
 	}
 
-	entries, err := s.sessionRepo.ListAllowanceEntriesBySession(ctx, nil, sess.IDDailySessions)
-	if err != nil {
-		return nil, err
+	var (
+		entries    []model.AllowanceEntryDTO
+		entriesErr error
+		txs        []model.DailyTransactionDTO
+		txsErr     error
+		ledger     []model.HistorySavingsLedgerItem
+		ledgerErr  error
+		wg         sync.WaitGroup
+	)
+	wg.Add(3)
+	go func() {
+		defer wg.Done()
+		entries, entriesErr = s.sessionRepo.ListAllowanceEntriesBySession(ctx, nil, sess.IDDailySessions)
+	}()
+	go func() {
+		defer wg.Done()
+		txs, txsErr = s.txRepo.ListTransactionsBySession(ctx, nil, sess.IDDailySessions)
+	}()
+	go func() {
+		defer wg.Done()
+		ledger, ledgerErr = s.walletRepo.ListSavingsLedgerBySession(ctx, nil, sess.IDDailySessions, idUsers)
+	}()
+	wg.Wait()
+
+	if entriesErr != nil {
+		return nil, entriesErr
 	}
-	txs, err := s.txRepo.ListTransactionsBySession(ctx, nil, sess.IDDailySessions)
-	if err != nil {
-		return nil, err
+	if txsErr != nil {
+		return nil, txsErr
 	}
-	ledger, err := s.walletRepo.ListSavingsLedgerBySession(ctx, nil, sess.IDDailySessions, idUsers)
-	if err != nil {
-		return nil, err
+	if ledgerErr != nil {
+		return nil, ledgerErr
 	}
 
 	return &model.HistoryDetailResponseData{

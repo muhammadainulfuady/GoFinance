@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"sync"
 	"time"
 
 	"gofinance/internal/database"
@@ -99,17 +100,32 @@ func (s *WalletService) AdjustMainBalance(ctx context.Context, idUsers uint64, r
 
 // GetMutations returns main_balance and all main wallet mutations ordered newest-first.
 func (s *WalletService) GetMutations(ctx context.Context, idUsers uint64) (*model.WalletMutationsResponseData, error) {
-	wallet, err := s.walletRepo.FindByUserID(ctx, nil, idUsers)
-	if err != nil {
-		if errors.Is(err, repository.ErrNotFound) {
+	var (
+		wallet    *repository.Wallet
+		walletErr error
+		items     []model.WalletMutationItem
+		itemsErr  error
+		wg        sync.WaitGroup
+	)
+	wg.Add(2)
+	go func() {
+		defer wg.Done()
+		wallet, walletErr = s.walletRepo.FindByUserID(ctx, nil, idUsers)
+	}()
+	go func() {
+		defer wg.Done()
+		items, itemsErr = s.walletRepo.ListMutationsByUser(ctx, idUsers)
+	}()
+	wg.Wait()
+
+	if walletErr != nil {
+		if errors.Is(walletErr, repository.ErrNotFound) {
 			return nil, ErrWalletNotFound
 		}
-		return nil, err
+		return nil, walletErr
 	}
-
-	items, err := s.walletRepo.ListMutationsByUser(ctx, idUsers)
-	if err != nil {
-		return nil, err
+	if itemsErr != nil {
+		return nil, itemsErr
 	}
 
 	return &model.WalletMutationsResponseData{
@@ -120,17 +136,32 @@ func (s *WalletService) GetMutations(ctx context.Context, idUsers uint64) (*mode
 
 // GetSavingsLedger returns savings_balance and all incoming savings ledger entries ordered newest-first.
 func (s *WalletService) GetSavingsLedger(ctx context.Context, idUsers uint64) (*model.SavingsLedgerResponseData, error) {
-	wallet, err := s.walletRepo.FindByUserID(ctx, nil, idUsers)
-	if err != nil {
-		if errors.Is(err, repository.ErrNotFound) {
+	var (
+		wallet    *repository.Wallet
+		walletErr error
+		items     []model.SavingsLedgerItem
+		itemsErr  error
+		wg        sync.WaitGroup
+	)
+	wg.Add(2)
+	go func() {
+		defer wg.Done()
+		wallet, walletErr = s.walletRepo.FindByUserID(ctx, nil, idUsers)
+	}()
+	go func() {
+		defer wg.Done()
+		items, itemsErr = s.walletRepo.ListSavingsLedgerByUser(ctx, idUsers)
+	}()
+	wg.Wait()
+
+	if walletErr != nil {
+		if errors.Is(walletErr, repository.ErrNotFound) {
 			return nil, ErrWalletNotFound
 		}
-		return nil, err
+		return nil, walletErr
 	}
-
-	items, err := s.walletRepo.ListSavingsLedgerByUser(ctx, idUsers)
-	if err != nil {
-		return nil, err
+	if itemsErr != nil {
+		return nil, itemsErr
 	}
 
 	return &model.SavingsLedgerResponseData{

@@ -17,6 +17,7 @@ func TestNormalizeMySQLDSN(t *testing.T) {
 	parsed, err := mysql.ParseDSN(normalized)
 	require.NoError(t, err)
 	assert.True(t, parsed.ParseTime)
+	assert.True(t, parsed.InterpolateParams)
 	assert.Equal(t, time.UTC, parsed.Loc)
 	assert.Equal(t, "gofinance", parsed.DBName)
 }

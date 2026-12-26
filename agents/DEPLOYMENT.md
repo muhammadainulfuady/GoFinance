@@ -16,7 +16,7 @@ Browser Pengguna
    │
    ├── https://gofinance.karyaku.art          ──► Vercel Free (React SPA + Custom Domain gratis)
    │
-   └── https://<service>.up.railway.app       ──► Railway Free (Docker 1 binary Go + Volume 505 MB)
+   └── https://api-gofinance.up.railway.app   ──► Railway Free (Docker 1 binary Go + Volume 505 MB)
                                                      │
                                                      ▼ (TLS encrypted)
                                               TiDB Cloud Serverless (MySQL 5 GB Free)
@@ -96,26 +96,26 @@ Browser Pengguna
 
 **Checklist Eksekusi (Sesuai UI `railway.com` 2026):**
 
-- [ ] Login ke **https://railway.com** memakai GitHub -> **New Project -> Deploy from GitHub repo** -> pilih `muhammadainulfuady/GoFinance`.
-- [ ] Klik kartu service di canvas -> buka tab **Settings**, lalu gunakan menu di sisi kanan:
-  - [ ] Menu **Source** -> isi **Root Directory** = **`/backend`** lalu simpan.
-  - [ ] Menu **Deploy** -> isi **Healthcheck Path** = **`/api/v1/health`**.
-- [ ] Buka tab **Variables** -> **RAW Editor**, tempel variabel berikut lalu simpan:
-  - [ ] `APP_ENV` = `production`
-  - [ ] `AUTO_MIGRATE` = `true`
-  - [ ] `UPLOAD_DIR` = `/app/uploads/avatars`
-  - [ ] `DEFAULT_TIMEZONE` = `Asia/Jakarta`
-  - [ ] `JWT_TTL_HOURS` = `168` _(atau `24` jika ingin sesi lebih pendek)_
-  - [ ] `JWT_SECRET` = _(hasil 64 karakter dari Langkah 2)_
-  - [ ] `DB_DSN` = _(string koneksi TiDB Cloud dari Langkah 1 dengan `?parseTime=true&loc=UTC&tls=true`)_
-  - [ ] `CORS_ALLOWED_ORIGINS` = `https://gofinance.karyaku.art`
-- [ ] Klik kanan area kosong di canvas -> pilih **Volume** -> hubungkan ke service -> isi **Mount Path** = **`/app/uploads`**.
-- [ ] Cek tab **Deployments -> Deploy Logs**: pastikan muncul `Database migrations are up to date` dan `GoFinance API listening`.
-- [ ] Buka **Settings -> Networking -> Public networking**:
-  - [ ] Klik **`Generate Domain`** -> salin URL `https://<service>.up.railway.app`.
-  - [ ] Uji di browser `https://<service>.up.railway.app/api/v1/health` -> pastikan `200 OK` (`database: connected`).
+- [x] Login ke **https://railway.com** memakai GitHub -> **New Project -> Deploy from GitHub repo** -> pilih `muhammadainulfuady/GoFinance`.
+- [x] Klik kartu service di canvas -> buka tab **Settings**, lalu gunakan menu di sisi kanan:
+  - [x] Menu **Source** -> isi **Root Directory** = **`/backend`** lalu simpan.
+  - [x] Menu **Deploy** -> isi **Healthcheck Path** = **`/api/v1/health`**.
+- [x] Buka tab **Variables** -> **RAW Editor**, tempel variabel berikut lalu simpan:
+  - [x] `APP_ENV` = `production`
+  - [x] `AUTO_MIGRATE` = `true`
+  - [x] `UPLOAD_DIR` = `/app/uploads/avatars`
+  - [x] `DEFAULT_TIMEZONE` = `Asia/Jakarta`
+  - [x] `JWT_TTL_HOURS` = `168` _(atau `24` jika ingin sesi lebih pendek)_
+  - [x] `JWT_SECRET` = _(hasil 64 karakter dari Langkah 2)_
+  - [x] `DB_DSN` = _(string koneksi TiDB Cloud dari Langkah 1 dengan `?parseTime=true&loc=UTC&tls=true`)_
+  - [x] `CORS_ALLOWED_ORIGINS` = `https://gofinance.karyaku.art`
+- [x] Klik kanan area kosong di canvas -> pilih **Volume** -> hubungkan ke service -> isi **Mount Path** = **`/app/uploads`**.
+- [x] Cek tab **Deployments -> Deploy Logs**: pastikan muncul `Database migrations are up to date` dan `GoFinance API listening`.
+- [x] Buka **Settings -> Networking -> Public networking**:
+  - [x] Klik **`Generate Domain`** -> URL aktif: **`https://api-gofinance.up.railway.app`**.
+  - [x] Uji `https://api-gofinance.up.railway.app/api/v1/health` -> `200 OK` (`database: connected`).
 
-> **Catatan / Kritik saya (Langkah 3):** -
+> **Catatan / Kritik saya (Langkah 3):** Selesai! Sempat terkena `Error 8048` TiDB `SERIALIZABLE` saat auto-migrate dan sudah diperbaiki lewat `tidb_skip_isolation_level_check=1` di `migrate.go`.
 
 ---
 
@@ -128,19 +128,19 @@ Browser Pengguna
 
 **Checklist Eksekusi:**
 
-- [ ] Login ke **https://vercel.com** memakai GitHub.
-- [ ] Klik **Add New -> Project** -> Import `muhammadainulfuady/GoFinance`.
-- [ ] Konfigurasi build:
-  - [ ] **Root Directory**: klik **Edit** -> pilih `frontend`
-  - [ ] **Framework Preset**: `Vite`
-  - [ ] **Build Command**: `npm run build`
-  - [ ] **Output Directory**: `dist`
-- [ ] Tambahkan Environment Variable:
-  - [ ] `VITE_API_BASE_URL` = `https://<service>.up.railway.app/api/v1` *(pakai domain Railway dari Langkah 3)*
-- [ ] Klik **Deploy** dan tunggu selesai.
-- [ ] Buka **Settings -> Domains** -> tambahkan **`gofinance.karyaku.art`** -> catat target **CNAME** dari Vercel.
+- [x] Login ke **https://vercel.com** memakai GitHub.
+- [x] Klik **Add New -> Project** -> Import `muhammadainulfuady/GoFinance`.
+- [x] Konfigurasi build:
+  - [x] **Root Directory**: klik **Edit** -> pilih `frontend`
+  - [x] **Framework Preset**: `Vite`
+  - [x] **Build Command**: `npm run build`
+  - [x] **Output Directory**: `dist`
+- [x] Tambahkan Environment Variable:
+  - [x] `VITE_API_BASE_URL` = `https://api-gofinance.up.railway.app/api/v1` *(tanpa garis miring `/` di akhir)*
+- [x] Klik **Deploy** dan tunggu selesai.
+- [x] Buka **Settings -> Domains** -> klik **Add Existing** -> tambahkan **`gofinance.karyaku.art`** -> catat target **CNAME** dari Vercel (`1cf533c5de4cf6ba.vercel-dns-017.com`).
 
-> **Catatan / Kritik saya (Langkah 4):** -
+> **Catatan / Kritik saya (Langkah 4):** Selesai! Deploy Vercel sukses di region Singapore (`sin1`) dan domain custom `gofinance.karyaku.art` sudah terpasang.
 
 ---
 
@@ -152,12 +152,12 @@ Browser Pengguna
 
 **Checklist Eksekusi:**
 
-- [ ] Login ke **hPanel Hostinger -> Domains -> `karyaku.art` -> DNS / Nameservers -> DNS Records**.
-- [ ] Tambahkan 1 record CNAME:
-  - [ ] `Type: CNAME` | `Name: gofinance` | `Target: <CNAME dari Vercel>` | `TTL: 3600`
-- [ ] Tunggu propagasi DNS (5–15 menit) sampai status SSL/HTTPS di **Vercel** berubah menjadi **Valid / Active**.
+- [x] Login ke **hPanel Hostinger -> Domains -> `karyaku.art` -> DNS / Nameservers -> DNS Records**.
+- [x] Tambahkan 1 record CNAME:
+  - [x] `Type: CNAME` | `Name: gofinance` | `Target: 1cf533c5de4cf6ba.vercel-dns-017.com` | `TTL: 3600`
+- [x] Tunggu propagasi DNS (5–15 menit) sampai status SSL/HTTPS di **Vercel** berubah menjadi **Valid / Active**.
 
-> **Catatan / Kritik saya (Langkah 5):** -
+> **Catatan / Kritik saya (Langkah 5):** Selesai! Sempat muncul pesan `NXDOMAIN` sesaat karena propagasi DNS baru saja tersimpan di Hostinger, lalu beberapa detik kemudian langsung valid dan sertifikat SSL/HTTPS aktif otomatis.
 
 ---
 
@@ -165,9 +165,9 @@ Browser Pengguna
 
 **Checklist Verifikasi Akhir:**
 
-- [ ] Buka `https://<service>.up.railway.app/api/v1/health` -> `200 OK`, `"database": "connected"`, dan header `X-Content-Type-Options: nosniff` + `X-Frame-Options: DENY` muncul di DevTools Network.
-- [ ] Buka `https://gofinance.karyaku.art` -> HTTPS aktif (ikon gembok), DevTools Console 0 error CORS.
-- [ ] Refresh (`F5`) langsung di `/riwayat`, `/mutasi`, `/profil`, `/tentang` -> tidak error `404`.
+- [x] Buka `https://api-gofinance.up.railway.app/api/v1/health` -> `200 OK`, `"database": "connected"`, dan header `X-Content-Type-Options: nosniff` + `X-Frame-Options: DENY` muncul di DevTools Network.
+- [x] Buka `https://gofinance.karyaku.art` -> HTTPS aktif (ikon gembok), HSTS + Security Headers aktif, dan CORS dengan `https://api-gofinance.up.railway.app` tervalidasi (`204`).
+- [x] Refresh (`F5`) langsung di `/riwayat`, `/mutasi`, `/profil`, `/tentang` -> semua mengembalikan `200 OK` (tidak error `404`).
 - [ ] Uji penuh: Register -> Login -> Top-Up -> Ambil Jatah 1x -> Pengeluaran & Nabung Manual -> Selesai Hari Ini -> Cek Riwayat & Mutasi.
 - [ ] Upload foto profil di `/profil` -> refresh halaman -> foto tetap tampil (tersimpan di Volume `/app/uploads`).
 - [ ] Uji Rate Limiter: percobaan login salah > 15x dalam 1 menit mengembalikan `429 Too Many Requests`.
