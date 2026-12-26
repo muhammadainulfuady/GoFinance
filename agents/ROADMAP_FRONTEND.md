@@ -19,10 +19,10 @@ Acuan dokumen:
 - `frontend/src/index.css`, `frontend/src/App.tsx`
 
 **Checklist**:
-- [ ] Buat project Vite `react-ts` di `frontend/` dan install `tailwindcss`, `react-router-dom`, serta `react-icons`.
-- [ ] Siapkan `.env.example` (`VITE_API_BASE_URL=http://localhost:8080/api/v1`) dan `.env`.
-- [ ] Terapkan design token warna, tipografi (`tabular-nums`), radius, cursor pointer base layer, dan fokus `:focus-visible` dari [DESIGN_SYSTEM.md](file:///D:/PROJECT/GoFinance/agents/DESIGN_SYSTEM.md) ke `index.css`.
-- [ ] Pastikan ikon dari `react-icons/bi` ter-render dengan benar.
+- [x] Buat project Vite `react-ts` di `frontend/` dan install `tailwindcss`, `react-router-dom`, serta `react-icons`.
+- [x] Siapkan `.env.example` (`VITE_API_BASE_URL=http://localhost:8080/api/v1`) dan `.env`.
+- [x] Terapkan design token warna, tipografi (`tabular-nums`), radius, cursor pointer base layer, dan fokus `:focus-visible` dari [DESIGN_SYSTEM.md](file:///D:/PROJECT/GoFinance/agents/DESIGN_SYSTEM.md) ke `index.css`.
+- [x] Pastikan ikon dari `react-icons/bi` ter-render dengan benar.
 
 **Done**: `npm run dev` menyala tanpa error, token visual aktif, dan `react-icons/bi` berfungsi.
 
@@ -34,10 +34,10 @@ Acuan dokumen:
 - `frontend/src/utils/format.ts`, `frontend/src/utils/timezone.ts`
 
 **Checklist**:
-- [ ] Definisikan type response API standar 4 field (`ApiResponse<T>` berisi `code`, `status: 'OK' | 'error'`, `message`, `data: T | null`) dan seluruh DTO (`User`, `WalletSummary`, `TodaySession`, `AllowanceEntry`, `DailyTransaction`, `HistorySummaryItem`, `HistoryDetailData`).
-- [ ] Buat `formatIDR(amount: number): string` berbasis `Intl.NumberFormat('id-ID')` untuk integer Rupiah (`Rp 980.000`).
-- [ ] Buat `getClientTimezone(): string` menggunakan `Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Jakarta'`.
-- [ ] Buat formatter tanggal (`25 Des 2026`) dan jam lokal (`10:30`) berdasarkan `active_timezone`.
+- [x] Definisikan type response API standar 4 field (`ApiResponse<T>` berisi `code`, `status: 'OK' | 'error'`, `message`, `data: T | null`) dan seluruh DTO (`User`, `WalletSummary`, `TodaySession`, `AllowanceEntry`, `DailyTransaction`, `HistorySummaryItem`, `HistoryDetailData`).
+- [x] Buat `formatIDR(amount: number): string` berbasis `Intl.NumberFormat('id-ID')` untuk integer Rupiah (`Rp 980.000`).
+- [x] Buat `getClientTimezone(): string` menggunakan `Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Jakarta'`.
+- [x] Buat formatter tanggal (`25 Des 2026`) dan jam lokal (`10:30`) berdasarkan `active_timezone`.
 
 **Done**: Seluruh contract tipe data dan formatter siap dipakai tanpa `any`.
 
