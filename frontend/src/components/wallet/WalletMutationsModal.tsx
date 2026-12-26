@@ -46,9 +46,9 @@ export function WalletMutationsModal({
       onClose={onClose}
       title="Riwayat Mutasi Saldo Utama"
       description="Catatan kronologis keluar dan masuknya dana di Saldo Utama."
-      size="lg"
+      size="md"
       footer={
-        <Button variant="outline" onClick={onClose}>
+        <Button size="sm" variant="outline" onClick={onClose}>
           Tutup
         </Button>
       }
@@ -62,6 +62,7 @@ export function WalletMutationsModal({
       ) : error ? (
         <Alert
           variant="danger"
+          size="sm"
           message={error}
           action={
             <Button size="sm" variant="outline" leftIcon={<BiRefresh className="h-4 w-4" />} onClick={onRetry}>

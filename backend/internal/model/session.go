@@ -13,7 +13,7 @@ const (
 
 // TakeAllowanceRequest holds payload for POST /api/v1/sessions/today/allowance and PUT /api/v1/sessions/today/allowance/:id.
 type TakeAllowanceRequest struct {
-	Amount int64  `json:"amount" validate:"required,gt=0"`
+	Amount int64  `json:"amount" validate:"required,gt=0,lte=1000000000000"`
 	Note   string `json:"note" validate:"max=255"`
 }
 
@@ -46,7 +46,7 @@ type TakeAllowanceResponseData struct {
 // CreateTransactionRequest holds payload for POST /api/v1/sessions/today/transactions.
 type CreateTransactionRequest struct {
 	Type   string `json:"type" validate:"required,oneof=EXPENSE MANUAL_SAVING"`
-	Amount int64  `json:"amount" validate:"required,gt=0"`
+	Amount int64  `json:"amount" validate:"required,gt=0,lte=1000000000000"`
 	Note   string `json:"note" validate:"max=255"`
 }
 
@@ -68,7 +68,7 @@ type RecordTransactionResponseData struct {
 
 // UpdateTransactionRequest holds payload for PUT /api/v1/sessions/today/transactions/:id.
 type UpdateTransactionRequest struct {
-	Amount int64  `json:"amount" validate:"required,gt=0"`
+	Amount int64  `json:"amount" validate:"required,gt=0,lte=1000000000000"`
 	Note   string `json:"note" validate:"max=255"`
 }
 

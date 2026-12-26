@@ -65,6 +65,8 @@ func translateFieldError(fe validator.FieldError) string {
 		return fmt.Sprintf("maksimal %s karakter", fe.Param())
 	case "gt":
 		return fmt.Sprintf("harus lebih besar dari %s", fe.Param())
+	case "lte":
+		return fmt.Sprintf("maksimal %s", fe.Param())
 	case "oneof":
 		return fmt.Sprintf("harus salah satu dari: %s", fe.Param())
 	default:

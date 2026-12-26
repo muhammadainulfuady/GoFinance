@@ -43,7 +43,7 @@ func main() {
 
 	appLogger := middleware.NewLogger(cfg.AppEnv)
 	router, closeService := newRouter(db, cfg)
-	httpHandler := middleware.CORS(cfg.CORSAllowedOrigins)(middleware.Logger(appLogger)(router))
+	httpHandler := middleware.SecurityHeaders()(middleware.CORS(cfg.CORSAllowedOrigins)(middleware.Logger(appLogger)(router)))
 
 	srv := &http.Server{
 		Addr:              ":" + cfg.AppPort,
@@ -148,10 +148,11 @@ func newRouter(db *sql.DB, cfg *config.Config) (*httprouter.Router, *service.Clo
 	historyHandler := handler.NewHistoryHandler(dashboardService)
 	profileHandler := handler.NewProfileHandler(profileService)
 	requireAuth := middleware.RequireAuth(authService)
+	authRateLimit := middleware.NewRateLimiter(15, time.Minute).Wrap
 
 	router.GET("/api/v1/health", healthHandler.Check)
-	router.POST("/api/v1/auth/register", authHandler.Register)
-	router.POST("/api/v1/auth/login", authHandler.Login)
+	router.POST("/api/v1/auth/register", authRateLimit(authHandler.Register))
+	router.POST("/api/v1/auth/login", authRateLimit(authHandler.Login))
 
 	router.GET("/api/v1/dashboard", requireAuth(dashboardHandler.Get))
 	router.POST("/api/v1/wallet/adjust", requireAuth(walletHandler.Adjust))
@@ -171,7 +172,7 @@ func newRouter(db *sql.DB, cfg *config.Config) (*httprouter.Router, *service.Clo
 
 	router.GET("/api/v1/profile", requireAuth(profileHandler.Get))
 	router.PUT("/api/v1/profile", requireAuth(profileHandler.Update))
-	router.PUT("/api/v1/profile/password", requireAuth(profileHandler.ChangePassword))
+	router.PUT("/api/v1/profile/password", authRateLimit(requireAuth(profileHandler.ChangePassword)))
 	router.POST("/api/v1/profile/avatar", requireAuth(profileHandler.UploadAvatar))
 	router.DELETE("/api/v1/profile/avatar", requireAuth(profileHandler.DeleteAvatar))
 	router.GET("/uploads/avatars/*filepath", profileHandler.ServeAvatar)

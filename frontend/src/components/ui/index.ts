@@ -19,6 +19,14 @@ export type { ConfirmDialogProps } from './ConfirmDialog'
 export { EmptyState } from './EmptyState'
 export type { EmptyStateProps, EmptyStateSize } from './EmptyState'
 
+export { InfoTooltip } from './InfoTooltip'
+export type {
+  InfoTooltipAlign,
+  InfoTooltipProps,
+  InfoTooltipSize,
+  InfoTooltipTone,
+} from './InfoTooltip'
+
 export { Input } from './Input'
 export type { InputProps, InputSize, InputVariant } from './Input'
 

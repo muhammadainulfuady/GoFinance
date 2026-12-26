@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { BiEnvelope, BiHide, BiLockAlt, BiShow, BiWallet } from 'react-icons/bi'
+import { BiEnvelope, BiHide, BiLockAlt, BiShow } from 'react-icons/bi'
 import { Alert, Button, Card, Input } from '../components/ui'
 import { useLoginForm } from '../hooks/useAuthForm'
 
@@ -30,9 +30,13 @@ export function LoginPage() {
       <div className="w-full max-w-md space-y-6">
         <header className="space-y-3 text-center">
           <div className="inline-flex items-center gap-2.5">
-            <span className="clay-emblem inline-flex h-11 w-11 items-center justify-center rounded-2xl text-white">
-              <BiWallet className="h-5 w-5" aria-hidden="true" />
-            </span>
+            <img
+              src="/logo-gofinance.png"
+              alt="Logo GoFinance"
+              width={44}
+              height={44}
+              className="h-11 w-11 rounded-2xl object-contain"
+            />
             <span className="text-xl font-extrabold tracking-tight text-ink">GoFinance</span>
           </div>
           <div className="space-y-1">
@@ -45,8 +49,8 @@ export function LoginPage() {
           </div>
         </header>
 
-        <Card variant="default" size="lg">
-          <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+        <Card variant="default" size="sm" className="p-5">
+          <form onSubmit={handleSubmit} className="space-y-3.5" noValidate>
             {locationState?.successMessage && !error ? (
               <Alert variant="success" size="sm" message={locationState.successMessage} />
             ) : null}
@@ -57,6 +61,7 @@ export function LoginPage() {
               label="Alamat Email"
               name="email"
               type="email"
+              size="sm"
               autoComplete="email"
               placeholder="nama@email.com"
               value={email}
@@ -70,6 +75,7 @@ export function LoginPage() {
             <Input
               label="Password"
               name="password"
+              size="sm"
               type={showPassword ? 'text' : 'password'}
               autoComplete="current-password"
               placeholder="Masukkan password akun"
@@ -96,7 +102,7 @@ export function LoginPage() {
             />
 
             <div className="pt-1">
-              <Button type="submit" variant="primary" size="md" fullWidth loading={loading}>
+              <Button type="submit" variant="primary" size="sm" fullWidth loading={loading}>
                 Masuk
               </Button>
             </div>

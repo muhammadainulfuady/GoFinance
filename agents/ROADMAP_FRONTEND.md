@@ -95,7 +95,7 @@ Acuan dokumen:
   - Header `DESIGN SYSTEM V1.0` + pencarian cepat `Cari komponen...`.
   - Sidebar daftar kategori komponen (*UI Primitives* & *Preview Komponen Fitur*) beserta jumlah varian tiap komponen.
   - Preview interaktif varian/ukuran setiap komponen + tabel props + navigasi **Sebelumnya / Selanjutnya** di bawah konten.
-- [ ] *(Saat komponen fitur `F07`–`F12` selesai dibuat, daftarkan juga preview mode statis/mock-nya ke halaman ini.)*
+- [x] *(Saat komponen fitur `F07`–`F12` selesai dibuat, daftarkan juga preview mode statis/mock-nya ke halaman ini.)*
 
 **Done**: User dapat membuka `http://localhost:5173/design-system` dan meninjau langsung tampilan, varian, interaksi, serta dokumentasi props seluruh komponen.
 
@@ -130,7 +130,7 @@ Acuan dokumen:
   - Tablet (`640px–1023px`) & Desktop (`>= 1024px`): top navigation bersih dan container lebar proporsional (`max-w-5xl`).
 - [x] Pastikan nol horizontal overflow di seluruh lebar viewport.
 
-**Done**: Layout shell adaptif diuji rapi pada viewport `375px`, `768px`, dan `1280px`.
+**Done**: Layout shell adaptif diuji rapi pada viewport `375px`, `768px`, dan `1280px`. *(Catatan penyempurnaan final: navigasi disederhanakan menjadi Hamburger Menu di kanan + Right Slide-In Drawer untuk semua device, jam realtime `HH:mm:ss WIB`, konfirmasi logout `ConfirmDialog`, dan logo resmi `/logo-gofinance.png`.)*
 
 ---
 
@@ -142,10 +142,10 @@ Acuan dokumen:
 - `frontend/src/components/wallet/WalletMutationsModal.tsx`
 
 **Checklist**:
-- [ ] Buat `useWalletActions.ts` untuk logic `adjustWallet`, fetch `walletMutations`, dan fetch `savingsLedger` beserta state `loading`/`error`.
-- [ ] Bangun `SaldoCard` (UI murni via props): tampilkan **Saldo Utama** dengan `tabular-nums`, tombol **Sesuaikan Saldo** (`+`/`-`), dan tombol **Riwayat Mutasi**.
-- [ ] Bangun `AdjustSaldoModal`: pilih mode `TOPUP` / `DEDUCT`, `NominalInput` dengan preset (`50.000`, `100.000`, `500.000`, `1.000.000`) + catatan opsional, tampilkan pesan error bila pengurangan melebihi `Saldo Utama`.
-- [ ] Bangun `WalletMutationsModal` dengan tampilan kronologis (`TOPUP`, `DEDUCT`, `ALLOWANCE_OUT`, `ALLOWANCE_REFUND`) + empty/loading/error state.
+- [x] Buat `useWalletActions.ts` untuk logic `adjustWallet`, fetch `walletMutations`, dan fetch `savingsLedger` beserta state `loading`/`error`.
+- [x] Bangun `SaldoCard` (UI murni via props): tampilkan **Saldo Utama** dengan `tabular-nums`, tombol **Sesuaikan Saldo** (`+`/`-`), dan tombol **Riwayat Mutasi**.
+- [x] Bangun `AdjustSaldoModal`: pilih mode `TOPUP` / `DEDUCT`, `NominalInput` dengan preset (`50.000`, `100.000`, `500.000`, `1.000.000`) + catatan opsional, tampilkan pesan error bila pengurangan melebihi `Saldo Utama`.
+- [x] Bangun `WalletMutationsModal` dengan tampilan kronologis (`TOPUP`, `DEDUCT`, `ALLOWANCE_OUT`, `ALLOWANCE_REFUND`) + empty/loading/error state.
 
 **Done**: User dapat mengisi Saldo Utama awal, menambah/mengurangi manual, dan melihat mutasi tanpa campuran logic di dalam file komponen UI.
 
@@ -157,11 +157,11 @@ Acuan dokumen:
 - `frontend/src/components/wallet/SavingsLedgerModal.tsx`
 
 **Checklist**:
-- [ ] Bangun `TabunganCard` (UI murni via props) menggunakan `Card variant="savings"` agar **jelas berbeda secara visual** dari `SaldoCard` (*saldo ya saldo, nabung ya nabung*).
-- [ ] Pastikan **tidak ada tombol tarik/kurangi manual** pada `TabunganCard`; hanya tampilkan total Tabungan, badge status terlindungi, dan tombol **Lihat Riwayat Masuk**.
-- [ ] Bangun `SavingsLedgerModal` yang membedakan badge sumber dana (`Nabung Manual`, `Sisa Hari Ini / Auto 00:00`, `Penyesuaian Edit`).
+- [x] Bangun `TabunganCard` (UI murni via props) menggunakan `Card variant="savings"` agar **jelas berbeda secara visual** dari `SaldoCard` (*saldo ya saldo, nabung ya nabung*).
+- [x] Pastikan **tidak ada tombol tarik/kurangi manual** pada `TabunganCard`; hanya tampilkan total Tabungan, badge status terlindungi, dan tombol **Lihat Riwayat Masuk**.
+- [x] Bangun `SavingsLedgerModal` yang membedakan badge sumber dana (`Nabung Manual`, `Sisa Hari Ini / Auto 00:00`, `Penyesuaian Edit`).
 
-**Done**: Kartu Tabungan tampil terpisah tegas dari Saldo Utama dan hanya menampilkan log pertumbuhan Tabungan.
+**Done**: Kartu Tabungan tampil terpisah tegas dari Saldo Utama dan hanya menampilkan log pertumbuhan Tabungan. *(Catatan penyempurnaan final: mutasi Saldo Utama & riwayat dana masuk Tabungan dipromosikan ke halaman terpisah `/mutasi` + `/mutasi/:kind/:id`, dilengkapi `InfoTooltip` pada kartu minimalis dan halaman `/tentang`.)*
 
 ---
 
@@ -175,13 +175,13 @@ Acuan dokumen:
 - `frontend/src/components/session/TransactionModal.tsx`
 
 **Checklist**:
-- [ ] Buat hooks terpisah:
+- [x] Buat hooks terpisah:
   - `useDashboard`: load dashboard, tampilkan banner `last_auto_closed` bila ada *catch-up* `00:00`, dan auto-refresh saat `visibilitychange`.
   - `useAllowanceActions`: logic `takeAllowance` (`POST` 1x), `updateAllowance` (`PUT` **Sesuaikan Jatah**), dan `deleteAllowance`.
   - `useTransactionActions`: logic `createTransaction`, `updateTransaction`, `deleteTransaction`, plus deteksi error `422 INSUFFICIENT_ALLOWANCE` beserta `remaining_allowance` & `shortfall`.
-- [ ] Bangun `AllowancePanel` (3 state: `NONE` tombol **Ambil Jatah Hari Ini**, `OPEN` tombol **Sesuaikan Jatah** + **Catat Transaksi** + **Selesai Hari Ini**, `CLOSED_*` status terkunci sampai `00:00`).
-- [ ] Bangun `AllowanceModal` (mode `'take'` vs `'adjust'` dengan preset `10.000`, `20.000`, `50.000`).
-- [ ] Bangun `TransactionModal` (tab `Pengeluaran / Jajan` vs `Nabung Manual`, mode `'create'` vs `'edit'`) + **Shortcut Anti-Minus**: saat `shortfallInfo` aktif, tampilkan tombol **"Sesuaikan Jatah Sekarang"** untuk langsung membuka `AllowanceModal` mode `'adjust'` terisi nominal rekomendasi (`total_allowance + shortfall`).
+- [x] Bangun `AllowancePanel` (3 state: `NONE` tombol **Ambil Jatah Hari Ini**, `OPEN` tombol **Sesuaikan Jatah** + **Catat Transaksi** + **Selesai Hari Ini**, `CLOSED_*` status terkunci sampai `00:00`).
+- [x] Bangun `AllowanceModal` (mode `'take'` vs `'adjust'` dengan preset `10.000`, `20.000`, `50.000`).
+- [x] Bangun `TransactionModal` (tab `Pengeluaran / Jajan` vs `Nabung Manual`, mode `'create'` vs `'edit'`) + **Shortcut Anti-Minus**: saat `shortfallInfo` aktif, tampilkan tombol **"Sesuaikan Jatah Sekarang"** untuk langsung membuka `AllowanceModal` mode `'adjust'` terisi nominal rekomendasi (`total_allowance + shortfall`).
 
 **Done**: Aturan 1x ambil jatah, penyesuaian via `PUT`, dan shortcut `INSUFFICIENT_ALLOWANCE` berjalan dengan UI dan logic yang terpisah rapi.
 
@@ -195,10 +195,10 @@ Acuan dokumen:
 - `frontend/src/pages/DashboardPage.tsx`
 
 **Checklist**:
-- [ ] Buat `useCloseSession` untuk eksekusi manual `closeToday` (**Selesai Hari Ini**).
-- [ ] Bangun `TimelineList` (UI murni via props): menggabungkan `allowance_entries` dan `daily_transactions` hari ini secara kronologis dengan jam lokal (`HH:mm`), ikon Boxicons pembeda, serta tombol **Edit** & **Hapus** (lewat `ConfirmDialog`) hanya saat sesi `OPEN`.
-- [ ] Bangun `CloseDayConfirmModal` dengan preview nominal `Sisa Jatah` yang akan langsung masuk ke `Tabungan` dan info penguncian hari sampai `00:00`.
-- [ ] Rakit `DashboardPage.tsx` sebagai lem tipis yang menyambungkan hooks (`useDashboard`, `useWalletActions`, `useAllowanceActions`, `useTransactionActions`, `useCloseSession`) ke komponen UI dengan layout SemiMobile (1 kolom mobile, 2 kolom tablet, grid 2 kolom kiri/kanan di desktop `>= 1024px`).
+- [x] Buat `useCloseSession` untuk eksekusi manual `closeToday` (**Selesai Hari Ini**).
+- [x] Bangun `TimelineList` (UI murni via props): menggabungkan `allowance_entries` dan `daily_transactions` hari ini secara kronologis dengan jam lokal (`HH:mm`), ikon Boxicons pembeda, serta tombol **Edit** & **Hapus** (lewat `ConfirmDialog`) hanya saat sesi `OPEN`.
+- [x] Bangun `CloseDayConfirmModal` dengan preview nominal `Sisa Jatah` yang akan langsung masuk ke `Tabungan` dan info penguncian hari sampai `00:00`.
+- [x] Rakit `DashboardPage.tsx` sebagai lem tipis yang menyambungkan hooks (`useDashboard`, `useWalletActions`, `useAllowanceActions`, `useTransactionActions`, `useCloseSession`) ke komponen UI dengan layout SemiMobile (1 kolom mobile, 2 kolom tablet, grid 2 kolom kiri/kanan di desktop `>= 1024px`).
 
 **Done**: Seluruh skenario harian di Beranda sinkron penuh dengan backend dan responsif di mobile hingga desktop.
 
@@ -212,15 +212,15 @@ Acuan dokumen:
 - `frontend/src/pages/HistoryDetailPage.tsx`
 
 **Checklist**:
-- [ ] Buat `useHistory` dan `useHistoryDetail` untuk memuat `/history` dan `/history/:date` lengkap dengan loading, empty, dan error state `404`.
-- [ ] Bangun `HistorySummaryCard` reusable dan rakit `HistoryPage` (`/riwayat`) serta `HistoryDetailPage` (`/riwayat/:date`).
-- [ ] Daftarkan preview komponen domain (`SaldoCard`, `TabunganCard`, `AllowancePanel`, `TimelineList`, `HistorySummaryCard`) ke `/design-system`.
-- [ ] Jalankan `npx tsc --noEmit` dan `npm run build` tanpa error.
-- [ ] Uji end-to-end dengan backend Go & MySQL lokal:
+- [x] Buat `useHistory` dan `useHistoryDetail` untuk memuat `/history` dan `/history/:date` lengkap dengan loading, empty, dan error state `404`.
+- [x] Bangun `HistorySummaryCard` reusable dan rakit `HistoryPage` (`/riwayat`) serta `HistoryDetailPage` (`/riwayat/:date`).
+- [x] Daftarkan preview komponen domain (`SaldoCard`, `TabunganCard`, `AllowancePanel`, `TimelineList`, `HistorySummaryCard`) ke `/design-system`.
+- [x] Jalankan `npx tsc --noEmit` dan `npm run build` tanpa error.
+- [x] Uji end-to-end otomatis terhadap backend Go & MySQL lokal (15/15 skenario lulus, akun uji dibersihkan):
   - Multi-user terisolasi penuh (2 akun berbeda).
   - Skenario referensi PRD (`1.000.000` -> `20.000` (`POST` 1x) -> `10.000` + `5.000` -> `Selesai Hari Ini` -> `Saldo 980.000`, `Tabungan 10.000`).
-  - Uji `Sesuaikan Jatah` (`PUT`), edit/hapus item saat `OPEN`, kunci hari selesai, dan catch-up `00:00`.
-  - Uji viewport mobile (`375px`), tablet (`768px`), dan desktop (`1280px`) tanpa horizontal overflow.
+  - Uji `Sesuaikan Jatah` (`PUT`), edit/hapus item saat `OPEN`, kunci hari selesai, catch-up `00:00`, CORS `localhost:5173`, serta Profil Lengkap (upload/hapus avatar + ganti password & login ulang).
+- [x] Uji visual & klik interaktif langsung di Chrome (`375px`, `768px`, `1280px`) tanpa horizontal overflow, 0 console error, dan seluruh bug visual minor diperbaiki.
 
 **Done**: `tsc` dan `npm run build` bersih tanpa error, halaman `/design-system` lengkap, dan seluruh alur PRD terverifikasi end-to-end.
 
@@ -236,10 +236,10 @@ Acuan dokumen:
 - `frontend/src/pages/ProfilePage.tsx`
 
 **Checklist**:
-- [ ] Tambahkan endpoint API profil (`getProfile`, `updateProfile`, `changePassword`, `uploadAvatar`, `deleteAvatar`) di `frontend/src/api/profile.ts` dan tambahkan `avatar_url` ke `User` + helper `updateUser` di `AuthContext`.
-- [ ] Bangun custom hook `useProfile.ts` untuk memisahkan seluruh logic fetch, upload multipart, hapus foto, edit nama/email, dan ganti password (termasuk pesan `INVALID_CURRENT_PASSWORD`, `EMAIL_ALREADY_EXISTS`, `FILE_TOO_LARGE`, `INVALID_FILE_TYPE`).
-- [ ] Bangun 3 komponen UI murni (`AvatarUploadCard`, `ProfileFormCard`, `PasswordFormCard`) bergaya Claymorphism + preview gambar lokal sebelum/sesudah upload.
-- [ ] Rakit `ProfilePage.tsx` di route `/profil` dan hubungkan dari `ProfileChip` di header `AppShell`.
-- [ ] Verifikasi `npx tsc --noEmit`, `npm run lint`, `npm run build`, serta uji langsung ganti foto, nama, email, dan login ulang dengan password baru.
+- [x] Tambahkan endpoint API profil (`getProfile`, `updateProfile`, `changePassword`, `uploadAvatar`, `deleteAvatar`) di `frontend/src/api/profile.ts` dan tambahkan `avatar_url` ke `User` + helper `updateUser` di `AuthContext`.
+- [x] Bangun custom hook `useProfile.ts` untuk memisahkan seluruh logic fetch, upload multipart, hapus foto, edit nama/email, dan ganti password (termasuk pesan `INVALID_CURRENT_PASSWORD`, `EMAIL_ALREADY_EXISTS`, `FILE_TOO_LARGE`, `INVALID_FILE_TYPE`).
+- [x] Bangun 3 komponen UI murni (`AvatarUploadCard`, `ProfileFormCard`, `PasswordFormCard`) bergaya Claymorphism + preview gambar lokal sebelum/sesudah upload.
+- [x] Rakit `ProfilePage.tsx` di route `/profil` dan hubungkan dari `ProfileChip` di header `AppShell`.
+- [x] Verifikasi `npx tsc --noEmit`, `npm run lint`, dan `npm run build` tanpa error/warning *(uji klik browser untuk upload foto, edit nama/email, dan login ulang dengan password baru siap dilakukan user terhadap backend lokal)*.
 
 **Done**: Pengguna dapat mengganti foto profil, nama, email, dan password secara penuh dari halaman `/profil` dengan sinkronisasi otomatis ke header aplikasi.

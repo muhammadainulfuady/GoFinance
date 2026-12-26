@@ -29,6 +29,7 @@ import {
   Card,
   ConfirmDialog,
   EmptyState,
+  InfoTooltip,
   Input,
   Modal,
   NominalInput,
@@ -36,6 +37,12 @@ import {
   ProgressBar,
 } from '../components/ui'
 import type { ProgressBarTone } from '../components/ui'
+import { HistorySummaryCard } from '../components/history/HistorySummaryCard'
+import { AllowancePanel } from '../components/session/AllowancePanel'
+import { TimelineList } from '../components/session/TimelineList'
+import { SaldoCard } from '../components/wallet/SaldoCard'
+import { TabunganCard } from '../components/wallet/TabunganCard'
+import type { DailySession, HistorySummary } from '../types/finance'
 import { formatIDR } from '../utils/format'
 import {
   COMPONENT_CATALOG,
@@ -150,6 +157,8 @@ function useComponentPreviewAndCode(componentId: string): PreviewAndCodeState {
   const [progressSpent, setProgressSpent] = useState(15000)
   const [profileName, setProfileName] = useState('Budi Santoso')
   const [profileClicks, setProfileClicks] = useState(0)
+  const [domainSessionMode, setDomainSessionMode] = useState<'NONE' | 'OPEN' | 'CLOSED_MANUAL'>('OPEN')
+  const [domainFeedback, setDomainFeedback] = useState<string | null>(null)
 
   switch (componentId) {
     case 'button': {
@@ -755,6 +764,68 @@ import { Button, EmptyState } from '../components/ui'
 />`,
       }
 
+    case 'info-tooltip':
+      return {
+        preview: (
+          <div className="space-y-5">
+            <SizeControlBar size={size} onChangeSize={setSize} />
+
+            <div className="flex flex-wrap items-center gap-6 pb-20">
+              <div className="flex items-center gap-2.5">
+                <span className="text-xs font-bold uppercase tracking-wider text-brand">
+                  Saldo Utama
+                </span>
+                <InfoTooltip
+                  size={size}
+                  tone="brand"
+                  align="left"
+                  title="Saldo Utama"
+                  label="Info Saldo Utama"
+                  content="Sumber dana operasional harian. Berkurang otomatis saat mengambil jatah harian."
+                />
+              </div>
+
+              <div className="flex items-center gap-2.5">
+                <span className="text-xs font-bold uppercase tracking-wider text-savings-text">
+                  Tabungan
+                </span>
+                <InfoTooltip
+                  size={size}
+                  tone="savings"
+                  align="left"
+                  title="Tabungan Terlindungi"
+                  label="Info Tabungan"
+                  content="Terpisah penuh dari Saldo Utama dan tidak bisa ditarik manual."
+                />
+              </div>
+
+              <div className="flex items-center gap-2.5">
+                <span className="text-xs font-bold uppercase tracking-wider text-ink-secondary">
+                  Netral
+                </span>
+                <InfoTooltip
+                  size={size}
+                  tone="neutral"
+                  align="left"
+                  title="Informasi Tambahan"
+                  label="Info Netral"
+                  content="Tekan Escape atau klik di luar area untuk menutup popover."
+                />
+              </div>
+            </div>
+          </div>
+        ),
+        code: `import { InfoTooltip } from '../components/ui'
+
+<InfoTooltip
+  size="${size}"
+  tone="savings"
+  title="Tabungan Terlindungi"
+  label="Info Tabungan"
+  content="Terpisah penuh dari Saldo Utama. Bertambah dari Nabung Manual dan sisa jatah harian."
+/>`,
+      }
+
     case 'avatar':
       return {
         preview: (
@@ -836,6 +907,209 @@ import { Button, EmptyState } from '../components/ui'
   onClick={() => navigate('/profil')}
 />`,
       }
+
+    case 'saldo-card':
+      return {
+        preview: (
+          <div className="max-w-md space-y-3">
+            <SaldoCard
+              mainBalance={980000}
+              onOpenAdjust={() => setDomainFeedback('Modal Sesuaikan Saldo Utama dibuka.')}
+              onOpenMutations={() => setDomainFeedback('Modal Riwayat Mutasi Saldo Utama dibuka.')}
+            />
+            {domainFeedback ? (
+              <p className="text-xs font-semibold text-brand">{domainFeedback}</p>
+            ) : null}
+          </div>
+        ),
+        code: `import { SaldoCard } from '../components/wallet/SaldoCard'
+
+<SaldoCard
+  mainBalance={980000}
+  onOpenAdjust={openAdjustModal}
+  onOpenMutations={openMutationsModal}
+/>`,
+      }
+
+    case 'tabungan-card':
+      return {
+        preview: (
+          <div className="max-w-md space-y-3">
+            <TabunganCard
+              savingsBalance={10000}
+              onOpenLedger={() => setDomainFeedback('Modal Riwayat Dana Masuk Tabungan dibuka.')}
+            />
+            {domainFeedback ? (
+              <p className="text-xs font-semibold text-savings-text">{domainFeedback}</p>
+            ) : null}
+          </div>
+        ),
+        code: `import { TabunganCard } from '../components/wallet/TabunganCard'
+
+<TabunganCard
+  savingsBalance={10000}
+  onOpenLedger={openSavingsLedgerModal}
+/>`,
+      }
+
+    case 'allowance-panel': {
+      const mockSession: DailySession | null =
+        domainSessionMode === 'NONE'
+          ? null
+          : {
+              id_daily_sessions: 12,
+              session_date: '2026-12-25',
+              timezone: 'Asia/Jakarta',
+              status: domainSessionMode,
+              total_allowance: 20000,
+              total_expense: 10000,
+              total_manual_saving: 5000,
+              remaining_allowance: domainSessionMode === 'OPEN' ? 5000 : 0,
+              swept_to_savings: domainSessionMode === 'OPEN' ? 0 : 5000,
+              closed_at: domainSessionMode === 'OPEN' ? null : '2026-12-25T14:30:00Z',
+              allowance_entries: [
+                {
+                  id_allowance_entries: 18,
+                  amount: 20000,
+                  note: 'Jatah harian',
+                  occurred_at: '2026-12-25T03:30:00Z',
+                },
+              ],
+              transactions: [],
+            }
+
+      return {
+        preview: (
+          <div className="max-w-lg space-y-4">
+            <div className="flex flex-wrap gap-2">
+              {(['NONE', 'OPEN', 'CLOSED_MANUAL'] as const).map((mode) => (
+                <Button
+                  key={mode}
+                  size="sm"
+                  variant={domainSessionMode === mode ? 'primary' : 'outline'}
+                  onClick={() => setDomainSessionMode(mode)}
+                >
+                  State: {mode}
+                </Button>
+              ))}
+            </div>
+
+            <AllowancePanel
+              session={mockSession}
+              todayDate="2026-12-25"
+              activeTimezone="Asia/Jakarta"
+              onTakeAllowance={() => setDomainFeedback('Aksi Ambil Jatah (POST 1x) dipicu.')}
+              onAdjustAllowance={() => setDomainFeedback('Aksi Sesuaikan Jatah (PUT) dipicu.')}
+              onAddTransaction={() => setDomainFeedback('Modal Catat Transaksi dibuka.')}
+              onRequestCloseDay={() => setDomainFeedback('Modal Selesai Hari Ini dibuka.')}
+            />
+            {domainFeedback ? (
+              <p className="text-xs font-semibold text-brand">{domainFeedback}</p>
+            ) : null}
+          </div>
+        ),
+        code: `import { AllowancePanel } from '../components/session/AllowancePanel'
+
+<AllowancePanel
+  session={todaySession}
+  todayDate="2026-12-25"
+  activeTimezone="Asia/Jakarta"
+  onTakeAllowance={openTakeModal}
+  onAdjustAllowance={openAdjustModal}
+  onAddTransaction={openTransactionModal}
+  onRequestCloseDay={openCloseConfirmModal}
+/>`,
+      }
+    }
+
+    case 'timeline-list':
+      return {
+        preview: (
+          <div className="max-w-lg space-y-3">
+            <TimelineList
+              isSessionOpen={true}
+              activeTimezone="Asia/Jakarta"
+              allowanceEntries={[
+                {
+                  id_allowance_entries: 18,
+                  amount: 20000,
+                  note: 'Jatah harian',
+                  occurred_at: '2026-12-25T03:30:00Z',
+                },
+              ]}
+              transactions={[
+                {
+                  id_daily_transactions: 41,
+                  type: 'EXPENSE',
+                  amount: 10000,
+                  note: 'Makan siang',
+                  occurred_at: '2026-12-25T05:00:00Z',
+                },
+                {
+                  id_daily_transactions: 42,
+                  type: 'MANUAL_SAVING',
+                  amount: 5000,
+                  note: 'Nabung siang',
+                  occurred_at: '2026-12-25T05:10:00Z',
+                },
+              ]}
+              onEditAllowance={() => setDomainFeedback('Edit nominal jatah dipilih.')}
+              onDeleteAllowance={() => setDomainFeedback('Konfirmasi hapus jatah dipilih.')}
+              onEditTransaction={(tx) => setDomainFeedback(`Edit transaksi "${tx.note}" dipilih.`)}
+              onDeleteTransaction={(tx) => setDomainFeedback(`Hapus transaksi "${tx.note}" dipilih.`)}
+            />
+            {domainFeedback ? (
+              <p className="text-xs font-semibold text-brand">{domainFeedback}</p>
+            ) : null}
+          </div>
+        ),
+        code: `import { TimelineList } from '../components/session/TimelineList'
+
+<TimelineList
+  allowanceEntries={session.allowance_entries}
+  transactions={session.transactions}
+  isSessionOpen={session.status === 'OPEN'}
+  activeTimezone="Asia/Jakarta"
+  onEditAllowance={openEditAllowance}
+  onDeleteAllowance={confirmDeleteAllowance}
+  onEditTransaction={openEditTransaction}
+  onDeleteTransaction={confirmDeleteTransaction}
+/>`,
+      }
+
+    case 'history-summary-card': {
+      const sampleHistory: HistorySummary = {
+        id_daily_sessions: 12,
+        session_date: '2026-12-25',
+        timezone: 'Asia/Jakarta',
+        status: 'CLOSED_MANUAL',
+        total_allowance: 20000,
+        total_expense: 10000,
+        total_manual_saving: 5000,
+        swept_to_savings: 5000,
+        total_saved_today: 10000,
+        closed_at: '2026-12-25T14:30:00Z',
+      }
+      return {
+        preview: (
+          <div className="max-w-md space-y-3">
+            <HistorySummaryCard
+              item={sampleHistory}
+              onSelectDate={(d) => setDomainFeedback(`Navigasi ke /riwayat/${d} dipicu.`)}
+            />
+            {domainFeedback ? (
+              <p className="text-xs font-semibold text-brand">{domainFeedback}</p>
+            ) : null}
+          </div>
+        ),
+        code: `import { HistorySummaryCard } from '../components/history/HistorySummaryCard'
+
+<HistorySummaryCard
+  item={historyItem}
+  onSelectDate={(date) => navigate(\`/riwayat/\${date}\`)}
+/>`,
+      }
+    }
 
     default:
       return { preview: null, code: '' }
@@ -995,9 +1269,13 @@ export function DesignSystemPage() {
 
             <div className="flex flex-wrap items-center gap-2.5">
               <span className="inline-flex items-center gap-2.5 text-base font-extrabold tracking-tight text-ink sm:text-lg">
-                <span className="clay-emblem inline-flex h-9 w-9 items-center justify-center rounded-2xl text-white">
-                  <BiWallet className="h-4 w-4" aria-hidden="true" />
-                </span>
+                <img
+                  src="/logo-gofinance.png"
+                  alt="Logo GoFinance"
+                  width={36}
+                  height={36}
+                  className="h-9 w-9 rounded-xl object-contain"
+                />
                 GoFinance
               </span>
               <Badge variant="success" size="sm">
@@ -1026,7 +1304,7 @@ export function DesignSystemPage() {
 
       <div className="mx-auto grid max-w-6xl gap-6 px-4 py-6 sm:px-6 lg:grid-cols-[272px_minmax(0,1fr)]">
         <aside className="hidden lg:block" aria-label="Navigasi komponen">
-          <div className="clay-card sticky top-24 rounded-[24px] p-4">
+          <div className="clay-card sticky top-24 max-h-[calc(100dvh-7.5rem)] overflow-y-auto rounded-[24px] p-4">
             {renderSidebarContent()}
           </div>
         </aside>

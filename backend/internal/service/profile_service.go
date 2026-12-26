@@ -2,6 +2,8 @@ package service
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"net/http"
@@ -142,7 +144,10 @@ func (s *ProfileService) UploadAvatar(ctx context.Context, idUsers uint64, data 
 	}
 
 	now := s.now().UTC()
-	filename := fmt.Sprintf("u%d_%d%s", idUsers, now.UnixNano(), ext)
+	filename, err := generateAvatarFilename(ext)
+	if err != nil {
+		return nil, fmt.Errorf("generate avatar filename: %w", err)
+	}
 	targetPath := filepath.Join(s.uploadDir, filename)
 
 	if err := os.WriteFile(targetPath, data, 0o644); err != nil {
@@ -199,6 +204,14 @@ func (s *ProfileService) removeOldAvatarFile(oldURL *string, keepFilename string
 		return
 	}
 	_ = os.Remove(filepath.Join(s.uploadDir, base))
+}
+
+func generateAvatarFilename(ext string) (string, error) {
+	buf := make([]byte, 16)
+	if _, err := rand.Read(buf); err != nil {
+		return "", err
+	}
+	return hex.EncodeToString(buf) + ext, nil
 }
 
 func allowedAvatarExt(mimeType string) (string, bool) {

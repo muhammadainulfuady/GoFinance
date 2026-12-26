@@ -62,7 +62,7 @@ export function AdjustSaldoModal({
       onClose={handleClose}
       title="Sesuaikan Saldo Utama"
       description={`Saldo Utama saat ini: ${formatIDR(mainBalance)}`}
-      size="md"
+      size="sm"
     >
       <form onSubmit={handleSubmit} className="space-y-4" noValidate>
         <div
@@ -108,6 +108,7 @@ export function AdjustSaldoModal({
         {error ? <Alert variant="danger" size="sm" message={error} /> : null}
 
         <NominalInput
+          size="sm"
           label={type === 'TOPUP' ? 'Nominal Tambahan' : 'Nominal Pengurangan'}
           value={amount}
           onChange={(val) => {
@@ -125,6 +126,7 @@ export function AdjustSaldoModal({
         />
 
         <Input
+          size="sm"
           label="Catatan (Opsional)"
           placeholder={type === 'TOPUP' ? 'Misal: Gaji bulanan' : 'Misal: Tarik tunai darurat'}
           value={note}
@@ -133,11 +135,12 @@ export function AdjustSaldoModal({
           disabled={loading}
         />
 
-        <div className="flex flex-wrap items-center justify-end gap-2.5 pt-2">
-          <Button variant="outline" onClick={handleClose} disabled={loading}>
+        <div className="flex flex-wrap items-center justify-end gap-2 pt-2">
+          <Button size="sm" variant="outline" onClick={handleClose} disabled={loading}>
             Batal
           </Button>
           <Button
+            size="sm"
             type="submit"
             variant={type === 'TOPUP' ? 'primary' : 'danger'}
             loading={loading}

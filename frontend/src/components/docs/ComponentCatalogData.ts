@@ -10,6 +10,7 @@ export type ComponentCategoryId =
   | 'containers-dialogs'
   | 'feedback-status'
   | 'identity-profile'
+  | 'domain-finance'
 
 export interface ComponentCatalogItem {
   id: string
@@ -27,6 +28,7 @@ export const COMPONENT_CATEGORY_ORDER: { id: ComponentCategoryId; label: string 
   { id: 'containers-dialogs', label: 'Container & Dialog' },
   { id: 'feedback-status', label: 'Status & Umpan Balik' },
   { id: 'identity-profile', label: 'Identitas & Profil' },
+  { id: 'domain-finance', label: 'Komponen Fitur GoFinance' },
 ]
 
 export const COMPONENT_CATALOG: ComponentCatalogItem[] = [
@@ -202,6 +204,23 @@ export const COMPONENT_CATALOG: ComponentCatalogItem[] = [
     ],
   },
   {
+    id: 'info-tooltip',
+    name: 'InfoTooltip',
+    category: 'feedback-status',
+    categoryLabel: 'Status & Umpan Balik',
+    variantCountLabel: '3 tone',
+    filePath: 'src/components/ui/InfoTooltip.tsx',
+    summary: 'Tombol ikon informasi (i) Claymorphism untuk progressive disclosure: memindahkan microcopy/helper text dari kartu minimalis ke popover klik/tap yang aksesibel.',
+    props: [
+      { name: 'content', type: 'string', defaultValue: '-', description: 'Teks penjelasan yang ditampilkan saat tombol (i) diklik atau disentuh' },
+      { name: 'title', type: 'string', defaultValue: 'undefined', description: 'Judul ringkas opsional di bagian atas popover tooltip' },
+      { name: 'label', type: 'string', defaultValue: "'Lihat informasi tambahan'", description: 'Label aksesibilitas aria-label pada tombol pemicu' },
+      { name: 'size', type: "'sm' | 'md' | 'lg'", defaultValue: "'md'", description: 'Ukuran tombol (36px, 44px, 48px) dan lebar popover' },
+      { name: 'tone', type: "'brand' | 'savings' | 'neutral'", defaultValue: "'brand'", description: 'Warna tombol pemicu sesuai permukaan kartu' },
+      { name: 'align', type: "'left' | 'right'", defaultValue: "'right'", description: 'Arah perataan popover terhadap tombol agar tidak terpotong layar' },
+    ],
+  },
+  {
     id: 'avatar',
     name: 'Avatar',
     category: 'identity-profile',
@@ -233,6 +252,79 @@ export const COMPONENT_CATALOG: ComponentCatalogItem[] = [
       { name: 'variant', type: "'clay' | 'soft'", defaultValue: "'clay'", description: 'Permukaan ceramic putih atau soft sky-mint clay' },
       { name: 'avatarVariant', type: "'brand' | 'savings' | 'soft'", defaultValue: "'brand'", description: 'Warna avatar inisial di sisi kiri' },
       { name: 'onClick', type: '() => void', defaultValue: 'undefined', description: 'Bila diisi, render sebagai tombol interaktif dengan ikon chevron' },
+    ],
+  },
+  {
+    id: 'saldo-card',
+    name: 'SaldoCard',
+    category: 'domain-finance',
+    categoryLabel: 'Komponen Fitur GoFinance',
+    variantCountLabel: 'domain',
+    filePath: 'src/components/wallet/SaldoCard.tsx',
+    summary: 'Kartu Saldo Utama operasional bergaya Ocean Clay (100% presentational, menerima nominal dan callback modal via props).',
+    props: [
+      { name: 'mainBalance', type: 'number', defaultValue: '-', description: 'Nominal integer IDR Saldo Utama saat ini' },
+      { name: 'onOpenAdjust', type: '() => void', defaultValue: '-', description: 'Callback membuka modal Tambah/Kurangi Saldo Utama' },
+      { name: 'onOpenMutations', type: '() => void', defaultValue: '-', description: 'Callback membuka modal Riwayat Mutasi Saldo Utama' },
+    ],
+  },
+  {
+    id: 'tabungan-card',
+    name: 'TabunganCard',
+    category: 'domain-finance',
+    categoryLabel: 'Komponen Fitur GoFinance',
+    variantCountLabel: 'domain',
+    filePath: 'src/components/wallet/TabunganCard.tsx',
+    summary: 'Kartu Tabungan terpisah bergaya Mint Emerald Clay tanpa tombol tarik/kurangi manual sesuai aturan domain GoFinance.',
+    props: [
+      { name: 'savingsBalance', type: 'number', defaultValue: '-', description: 'Total integer IDR Tabungan terkumpul' },
+      { name: 'onOpenLedger', type: '() => void', defaultValue: '-', description: 'Callback membuka modal Riwayat Dana Masuk Tabungan' },
+    ],
+  },
+  {
+    id: 'allowance-panel',
+    name: 'AllowancePanel',
+    category: 'domain-finance',
+    categoryLabel: 'Komponen Fitur GoFinance',
+    variantCountLabel: '3 state',
+    filePath: 'src/components/session/AllowancePanel.tsx',
+    summary: 'Panel Jatah Hari Ini dengan 3 mode state (Belum Diambil, OPEN dengan Sesuaikan Jatah & Selesai Hari Ini, dan CLOSED terkunci).',
+    props: [
+      { name: 'session', type: 'DailySession | null', defaultValue: 'null', description: 'Data sesi hari ini atau null bila belum ambil jatah' },
+      { name: 'todayDate', type: 'string', defaultValue: '-', description: 'Tanggal lokal hari ini (YYYY-MM-DD)' },
+      { name: 'activeTimezone', type: 'string', defaultValue: '-', description: 'Zona waktu IANA aktif pengguna' },
+      { name: 'onTakeAllowance', type: '() => void', defaultValue: '-', description: 'Aksi Ambil Jatah 1x hari ini' },
+      { name: 'onAdjustAllowance', type: '() => void', defaultValue: '-', description: 'Aksi Sesuaikan Jatah (PUT) selama sesi OPEN' },
+      { name: 'onAddTransaction', type: '() => void', defaultValue: '-', description: 'Aksi Catat Transaksi (EXPENSE / MANUAL_SAVING)' },
+      { name: 'onRequestCloseDay', type: '() => void', defaultValue: '-', description: 'Aksi membuka konfirmasi Selesai Hari Ini' },
+    ],
+  },
+  {
+    id: 'timeline-list',
+    name: 'TimelineList',
+    category: 'domain-finance',
+    categoryLabel: 'Komponen Fitur GoFinance',
+    variantCountLabel: 'domain',
+    filePath: 'src/components/session/TimelineList.tsx',
+    summary: 'Daftar kronologis aktivitas hari ini (Jatah Harian, Pengeluaran, Nabung Manual) dengan tombol edit/hapus hanya saat sesi OPEN.',
+    props: [
+      { name: 'allowanceEntries', type: 'AllowanceEntry[]', defaultValue: '[]', description: 'Daftar entri jatah harian' },
+      { name: 'transactions', type: 'DailyTransaction[]', defaultValue: '[]', description: 'Daftar pengeluaran dan nabung manual' },
+      { name: 'isSessionOpen', type: 'boolean', defaultValue: 'false', description: 'Menampilkan aksi Edit/Hapus hanya ketika sesi masih OPEN' },
+      { name: 'activeTimezone', type: 'string', defaultValue: '-', description: 'Zona waktu lokal untuk jam HH:mm' },
+    ],
+  },
+  {
+    id: 'history-summary-card',
+    name: 'HistorySummaryCard',
+    category: 'domain-finance',
+    categoryLabel: 'Komponen Fitur GoFinance',
+    variantCountLabel: 'domain',
+    filePath: 'src/components/history/HistorySummaryCard.tsx',
+    summary: 'Kartu ringkasan riwayat per tanggal dengan badge status penutupan hari dan tombol Detail menuju /riwayat/:date.',
+    props: [
+      { name: 'item', type: 'HistorySummary', defaultValue: '-', description: 'Objek ringkasan sesi harian per tanggal' },
+      { name: 'onSelectDate', type: '(sessionDate: string) => void', defaultValue: '-', description: 'Callback navigasi ke halaman detail tanggal' },
     ],
   },
 ]

@@ -83,6 +83,9 @@ func Load(envPaths ...string) (*Config, error) {
 	if jwtSecret == "" {
 		return nil, errors.New("JWT_SECRET is required")
 	}
+	if strings.EqualFold(appEnv, "production") && len(jwtSecret) < 32 {
+		return nil, errors.New("JWT_SECRET must be at least 32 characters in production")
+	}
 
 	ttlHours := defaultJWTTTLHours
 	if rawTTL := strings.TrimSpace(os.Getenv("JWT_TTL_HOURS")); rawTTL != "" {

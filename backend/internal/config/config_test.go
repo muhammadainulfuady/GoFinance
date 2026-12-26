@@ -76,7 +76,7 @@ func TestLoad_CustomValuesFromEnvFile(t *testing.T) {
 		"DB_USER=gofin\n" +
 		"DB_PASSWORD=rahasia\n" +
 		"DB_NAME=gofinance_prod\n" +
-		"JWT_SECRET=custom-jwt-secret\n" +
+		"JWT_SECRET=custom-production-jwt-secret-32chars-min\n" +
 		"JWT_TTL_HOURS=24\n" +
 		"DEFAULT_TIMEZONE=Asia/Makassar\n" +
 		"CORS_ALLOWED_ORIGINS=http://localhost:5173, http://127.0.0.1:5173\n"
@@ -89,7 +89,7 @@ func TestLoad_CustomValuesFromEnvFile(t *testing.T) {
 	assert.Equal(t, "production", cfg.AppEnv)
 	assert.Equal(t, "9090", cfg.AppPort)
 	assert.Equal(t, "gofin:rahasia@tcp(127.0.0.1:3307)/gofinance_prod?parseTime=true", cfg.DBDSN)
-	assert.Equal(t, "custom-jwt-secret", cfg.JWTSecret)
+	assert.Equal(t, "custom-production-jwt-secret-32chars-min", cfg.JWTSecret)
 	assert.Equal(t, 24*time.Hour, cfg.JWTTTL)
 	assert.Equal(t, "Asia/Makassar", cfg.DefaultTimezone)
 	assert.Equal(t, []string{"http://localhost:5173", "http://127.0.0.1:5173"}, cfg.CORSAllowedOrigins)
@@ -120,6 +120,15 @@ func TestLoad_ValidationErrors(t *testing.T) {
 			name:        "missing JWT_SECRET",
 			env:         map[string]string{"DB_NAME": "gofinance"},
 			errContains: "JWT_SECRET is required",
+		},
+		{
+			name: "short JWT_SECRET in production",
+			env: map[string]string{
+				"APP_ENV":    "production",
+				"DB_NAME":    "gofinance",
+				"JWT_SECRET": "too-short-secret",
+			},
+			errContains: "at least 32 characters in production",
 		},
 		{
 			name: "invalid JWT_TTL_HOURS non-numeric",

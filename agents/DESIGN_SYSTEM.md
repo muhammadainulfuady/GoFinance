@@ -180,7 +180,23 @@ Dialog responsif (tampil sebagai modal terpusat di tablet/desktop dan sheet nyam
 ### 3.10 `Avatar` & `ProfileChip` (`src/components/ui/Avatar.tsx`, `src/components/ui/ProfileChip.tsx`)
 
 - **`Avatar`**: menampilkan foto profil (`src` dengan `alt` dan dimensi eksplisit) atau inisial nama otomatis dalam bingkai Claymorphism 3D (`name`, `src?`, `size: 'sm' | 'md' | 'lg'`, `variant: 'brand' | 'savings' | 'soft'`).
-- **`ProfileChip`**: kartu/tombol profil ringkas yang menggabungkan `Avatar`, nama tampilan, dan subjudul (`email` atau zona waktu) dengan dukungan `size: 'sm' | 'md' | 'lg'` dan `onClick` untuk menuju halaman `/profil`.
+- **`ProfileChip`**: kartu/tombol profil ringkas yang menggabungkan `Avatar`, nama tampilan, dan subjudul opsional (`email` atau zona waktu) dengan dukungan `size: 'sm' | 'md' | 'lg'` dan `onClick` untuk menuju halaman `/profil`. Di header aplikasi, `ProfileChip` menampilkan Avatar + Nama saja agar ringkas.
+
+### 3.11 `InfoTooltip` (`src/components/ui/InfoTooltip.tsx`) & Aturan Kartu Minimalis
+
+| Prop | Type | Default | Description |
+|---|---|---|---|
+| `content` | `string` | - | Teks penjelasan yang tampil saat tombol `(i)` diklik/disentuh |
+| `title` | `string` | `undefined` | Judul singkat opsional di atas isi tooltip |
+| `label` | `string` | `'Lihat informasi tambahan'` | `aria-label` aksesibilitas tombol pemicu |
+| `size` | `'sm' \| 'md' \| 'lg'` | `'md'` | Dimensi tombol pemicu (`36px`, `44px`, `48px`) dan lebar popover |
+| `tone` | `'brand' \| 'savings' \| 'neutral'` | `'brand'` | Gaya warna tombol `(i)` sesuai permukaan kartu |
+| `align` | `'left' \| 'right'` | `'right'` | Perataan popover agar tidak keluar layar |
+
+- **Aturan Kartu Minimalis & Skala Produk (`size="sm"`)**:
+  - Kartu metrik (`SaldoCard`, `TabunganCard`, kartu profil) menampilkan **Ikon + Judul + Angka Utama + Tombol Aksi 1 baris** tanpa subtitle/microcopy permanen; penjelasan aturan dipindahkan ke **`InfoTooltip` `(i)`**.
+  - Seluruh halaman produk GoFinance menggunakan skala ringkas **`size="sm"`** secara seragam, sedangkan `/design-system` tetap menyediakan switcher `sm` / `md` / `lg`.
+  - Logo resmi aplikasi menggunakan **`/logo-gofinance.png`** (`512x512` PNG — filosofi 3 lapisan kantong dana).
 
 ---
 
@@ -190,7 +206,7 @@ Agar seluruh komponen bisa dicek langsung di browser sebelum dan sesudah dirakit
 
 1. **Header Ringkas**: logo GoFinance + badge `CLAY DESIGN SYSTEM V1.0` + kotak pencarian cepat `Cari komponen...` (`Ctrl+K` / ketik langsung) dan tautan kembali ke aplikasi.
 2. **Sidebar Kategori**: daftar seluruh komponen dikelompokkan rapi:
-   - *UI Primitives*: `Button`, `Input`, `NominalInput`, `Card`, `Modal`, `ConfirmDialog`, `Badge`, `Alert`, `ProgressBar`, `EmptyState`, `Avatar`, `ProfileChip`.
+   - *UI Primitives*: `Button`, `Input`, `NominalInput`, `Card`, `Modal`, `ConfirmDialog`, `Badge`, `Alert`, `ProgressBar`, `EmptyState`, `InfoTooltip`, `Avatar`, `ProfileChip`.
    - *Domain Preview* *(mode mock props statis)*: `SaldoCard`, `TabunganCard`, `AllowancePanel`, `TimelineList`, `HistorySummaryCard`.
    Setiap item sidebar menampilkan jumlah varian (`3 var`, `6 var`, dst.) yang dimilikinya.
 3. **Area Konten Utama**:

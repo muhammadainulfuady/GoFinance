@@ -35,10 +35,10 @@ export function ConfirmDialog({
       size={size}
       footer={
         <>
-          <Button variant="outline" onClick={onClose} disabled={loading}>
+          <Button size={size} variant="outline" onClick={onClose} disabled={loading}>
             {cancelLabel}
           </Button>
-          <Button variant={variant} onClick={onConfirm} loading={loading}>
+          <Button size={size} variant={variant} onClick={onConfirm} loading={loading}>
             {confirmLabel}
           </Button>
         </>

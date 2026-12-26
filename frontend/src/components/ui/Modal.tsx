@@ -59,7 +59,7 @@ export function Modal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-[#082f49]/40 p-0 backdrop-blur-[3px] sm:items-center sm:p-4"
+      className="clay-backdrop-enter fixed inset-0 z-50 flex items-end justify-center bg-[#082f49]/40 p-0 sm:items-center sm:p-4"
       onClick={onClose}
     >
       <div
@@ -69,7 +69,7 @@ export function Modal({
         aria-describedby={description ? descriptionId : undefined}
         onClick={(event) => event.stopPropagation()}
         className={[
-          'clay-card flex max-h-[90dvh] w-full flex-col overflow-hidden rounded-t-[28px] sm:rounded-[28px]',
+          'clay-card clay-modal-enter flex max-h-[90dvh] w-full flex-col overflow-hidden rounded-t-[28px] sm:rounded-[28px]',
           SIZE_CLASSES[size],
         ].join(' ')}
       >

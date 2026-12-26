@@ -56,17 +56,19 @@ Setiap kode di `frontend/src/` wajib mengikuti batas tanggung jawab berikut agar
 ```text
 frontend/src/
 ├── api/
-│   ├── client.ts                # apiFetch<T>, ApiError, auto JWT + X-Timezone, handler 401
+│   ├── client.ts                # apiFetch<T>, ApiError, resolveAssetUrl, auto JWT + X-Timezone, 401
 │   ├── auth.ts                  # register(), login()
-│   └── finance.ts               # dashboard, wallet, allowance, transactions, close, history
+│   ├── finance.ts               # dashboard, wallet, allowance, transactions, close, history
+│   └── profile.ts               # getProfile, updateProfile, changePassword, upload/deleteAvatar
 ├── components/
-│   ├── ui/                      # UI Primitives murni (Button, Input, NominalInput, Card, Modal, dll.)
+│   ├── ui/                      # UI Primitives murni (Button, Input, NominalInput, Card, Modal, InfoTooltip, dll.)
 │   ├── layout/
-│   │   ├── AppShell.tsx         # Shell SemiMobile (header, top nav desktop, bottom nav mobile)
+│   │   ├── AppShell.tsx         # Shell universal: Floating Morphing Header, jam realtime WIB, Hamburger + Right Slide-In Drawer, konfirmasi logout
 │   │   └── ProtectedRoute.tsx   # Route guard privat & publik
 │   ├── wallet/
-│   │   ├── SaldoCard.tsx        # Kartu Saldo Utama (murni props)
-│   │   ├── TabunganCard.tsx     # Kartu Tabungan terpisah tanpa tombol tarik (murni props)
+│   │   ├── SaldoCard.tsx        # Kartu Saldo Utama minimalis + InfoTooltip (murni props)
+│   │   ├── TabunganCard.tsx     # Kartu Tabungan terpisah tanpa tombol tarik + InfoTooltip (murni props)
+│   │   ├── MutationSummaryCard.tsx # Baris mutasi 1 kolom penuh untuk /mutasi
 │   │   ├── AdjustSaldoModal.tsx
 │   │   ├── WalletMutationsModal.tsx
 │   │   └── SavingsLedgerModal.tsx
@@ -88,9 +90,11 @@ frontend/src/
 ├── context/
 │   └── AuthContext.tsx          # State auth token + user (termasuk avatar_url) + updateUser()
 ├── hooks/
+│   ├── useAuth.ts               # Consumer AuthContext
 │   ├── useAuthForm.ts           # Logic submit register/login + field errors API
 │   ├── useDashboard.ts          # Fetch dashboard, catch-up banner, listener visibilitychange
 │   ├── useWalletActions.ts      # Adjust saldo, fetch wallet mutations & savings ledger
+│   ├── useMutations.ts          # Fetch mutasi Saldo Utama & ledger Tabungan untuk halaman /mutasi
 │   ├── useAllowanceActions.ts   # Take (1x), Update (Sesuaikan Jatah), Delete allowance
 │   ├── useTransactionActions.ts # Create, Update, Delete transaksi + tangkap INSUFFICIENT_ALLOWANCE
 │   ├── useCloseSession.ts       # Eksekusi Selesai Hari Ini manual
@@ -102,14 +106,18 @@ frontend/src/
 │   ├── DashboardPage.tsx
 │   ├── HistoryPage.tsx
 │   ├── HistoryDetailPage.tsx
+│   ├── MutationsPage.tsx        # Halaman khusus mutasi terpisah (Saldo Utama vs Tabungan) /mutasi
+│   ├── MutationDetailPage.tsx   # Halaman rincian 1 item mutasi /mutasi/:kind/:id
 │   ├── ProfilePage.tsx          # Halaman pengaturan profil /profil
+│   ├── AboutPage.tsx            # Halaman Tentang pembuat, masalah/solusi & filosofi logo /tentang
 │   └── DesignSystemPage.tsx     # Halaman dokumentasi interaktif /design-system
 ├── types/
 │   ├── api.ts                   # ApiResponse<T>, ApiErrorData
 │   └── finance.ts               # Domain DTO types sesuai API_CONTRACT.md
 └── utils/
-    ├── format.ts                # formatIDR(), formatLocalDate(), formatLocalTime()
-    └── timezone.ts              # getClientTimezone()
+    ├── format.ts                # formatIDR(), formatLocalDate(), formatLocalTime(), formatLiveClock(), getNextLocalDate()
+    ├── mutations.ts             # Metadata label & badge mutasi Saldo Utama & Tabungan
+    └── timezone.ts              # getClientTimezone(), formatTimezoneLabel()
 ```
 
 ---
@@ -119,8 +127,8 @@ frontend/src/
 Semua komponen domain menerima props eksplisit agar dapat di-preview secara terpisah di `/design-system` memakai data mock maupun di halaman asli dengan data live dari hooks.
 
 ### 3.1 `layout/AppShell`
-- **Props**: `{ userName: string; userEmail?: string; avatarUrl?: string | null; activeTimezone: string; currentPath: string; onNavigateProfile: () => void; onLogout: () => void; children: ReactNode }`
-- **Perilaku UI**: menampilkan header ringkas (`ProfileChip` yang dapat diklik ke `/profil`) + navigasi (`Hari Ini`, `Riwayat`, `Profil`) yang adaptif menjadi top bar di desktop (`>= 1024px`) dan bottom bar di mobile (`< 640px`/`< 1024px`), plus area scroll aman (`pb-24 lg:pb-8`).
+- **Props**: `{ userName: string; userEmail?: string; avatarUrl?: string | null; activeTimezone: string; currentPath: string; onNavigate: (path: string) => void; onLogout: () => void; children: ReactNode }`
+- **Perilaku UI**: menampilkan header *Dynamic Floating Morphing* (logo `/logo-gofinance.png`, jam realtime `HH:mm:ss WIB`, `ProfileChip` nama saja pada `sm+`, dan tombol **Hamburger** `≡` di sisi kanan untuk **semua ukuran layar**). Menekan `≡` membuka **Right Slide-In Drawer** (`Hari Ini`, `Riwayat`, `Mutasi`, `Profil`, `Tentang`, dan **Keluar** yang dilindungi `ConfirmDialog`), mendukung `Escape`, `inert`, dan klik backdrop.
 
 ### 3.2 `wallet/SaldoCard` & `wallet/TabunganCard`
 - **`SaldoCard`**:

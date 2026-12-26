@@ -16,7 +16,7 @@ const (
 // AdjustWalletRequest holds payload for POST /api/v1/wallet/adjust.
 type AdjustWalletRequest struct {
 	Type   string `json:"type" validate:"required,oneof=TOPUP DEDUCT"`
-	Amount int64  `json:"amount" validate:"required,gt=0"`
+	Amount int64  `json:"amount" validate:"required,gt=0,lte=1000000000000"`
 	Note   string `json:"note" validate:"max=255"`
 }
 

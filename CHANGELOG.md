@@ -4,7 +4,23 @@ Semua perubahan penting pada spesifikasi domain, API, dan implementasi **GoFinan
 
 ## [Unreleased]
 
+### Added
+- **Keamanan Backend (Security Hardening)**:
+  - Middleware HTTP `SecurityHeaders` (`X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`, `Content-Security-Policy`) beserta unit test (`security_test.go`).
+  - Middleware per-IP `RateLimiter` (`429 RATE_LIMIT_EXCEEDED` + `Retry-After`) pada `/api/v1/auth/login`, `/api/v1/auth/register`, dan `/api/v1/profile/password` beserta unit test (`ratelimit_test.go`).
+  - Validasi batas atas nominal `lte=1000000000000` (1 triliun IDR) untuk mencegah risiko *integer overflow*, validasi panjang minimum `JWT_SECRET >= 32` karakter di mode produksi, dan penamaan file avatar acak berbasis `crypto/rand`.
+- **UI/UX Final, Logo Resmi & Halaman Baru**:
+  - Logo resmi GoFinance (`frontend/public/logo-gofinance.png`, 512x512 PNG — filosofi 3 lapisan kantong dana: Saldo Utama, Jatah Harian, Tabungan Terlindungi) terpasang di favicon, header, drawer, halaman auth, `/design-system`, dan `/tentang`.
+  - Komponen UI Primitive baru **`InfoTooltip`** (`(i)` popover Claymorphism) untuk kartu minimalis (memindahkan microcopy/helper text dari kartu metrik ke tooltip klik/tap).
+  - Halaman khusus **Mutasi** (`/mutasi` dengan tab terpisah Saldo Utama & Tabungan) + detail (`/mutasi/:kind/:id`), serta halaman **Tentang** (`/tentang`) berisi profil pembuat, tautan GitHub, latar belakang & solusi, serta makna filosofi logo.
+  - Jam realtime `HH:mm:ss WIB` di header, dialog konfirmasi sebelum logout (`ConfirmDialog`), dan Fluid UI (Dynamic Floating Morphing Navbar, Right Slide-In Drawer, smooth scrolling, dan transisi halaman/modal).
+
 ### Changed
+- **Navigasi & Skala UI**:
+  - Seluruh halaman produk diseragamkan ke skala ringkas **`size="sm"`**.
+  - Navigasi di semua ukuran layar menggunakan **Hamburger Menu** (sisi kanan di samping jam realtime) dengan **Right Slide-In Drawer** (`Hari Ini`, `Riwayat`, `Mutasi`, `Profil`, `Tentang`, `Keluar`).
+  - Halaman `/riwayat` diubah ke tata letak 1 kolom penuh responsif; baris timeline/mutasi menempatkan jam sebelum badge (`tabular-nums`) agar kolom jam lurus vertikal; dan pesan sesi terkunci menampilkan zona waktu serta tanggal besok (`besok, DD MMM YYYY pukul 00:00 WIB`).
+  - Perbaikan mobile horizontal overflow (`overflow-x: clip` + `min-w-0` grid) dan badge `log`/`item` anti-wrap.
 - **Revisi Aturan Jatah Harian (`1x Ambil Jatah` + `Sesuaikan Jatah`)**:
   - `POST /api/v1/sessions/today/allowance` kini dibatasi maksimal **1 kali per hari** untuk membuka sesi hari (`OPEN`).
   - Penambahan atau pengurangan nominal jatah selama sesi masih `OPEN` dilakukan melalui fitur **Sesuaikan Jatah** (`PUT /api/v1/sessions/today/allowance/:id`), bukan dengan memanggil `POST` berulang kali.

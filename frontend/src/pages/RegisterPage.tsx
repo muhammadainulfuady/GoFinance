@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link } from 'react-router-dom'
-import { BiEnvelope, BiHide, BiLockAlt, BiShow, BiUser, BiWallet } from 'react-icons/bi'
-import { Alert, Badge, Button, Card, Input } from '../components/ui'
+import { BiEnvelope, BiHide, BiLockAlt, BiShow, BiUser } from 'react-icons/bi'
+import { Alert, Button, Card, Input } from '../components/ui'
 import { useRegisterForm } from '../hooks/useAuthForm'
 
 export function RegisterPage() {
@@ -22,9 +22,13 @@ export function RegisterPage() {
       <div className="w-full max-w-md space-y-6">
         <header className="space-y-3 text-center">
           <div className="inline-flex items-center gap-2.5">
-            <span className="clay-emblem inline-flex h-11 w-11 items-center justify-center rounded-2xl text-white">
-              <BiWallet className="h-5 w-5" aria-hidden="true" />
-            </span>
+            <img
+              src="/logo-gofinance.png"
+              alt="Logo GoFinance"
+              width={44}
+              height={44}
+              className="h-11 w-11 rounded-2xl object-contain"
+            />
             <span className="text-xl font-extrabold tracking-tight text-ink">GoFinance</span>
           </div>
           <div className="space-y-1">
@@ -37,13 +41,14 @@ export function RegisterPage() {
           </div>
         </header>
 
-        <Card variant="default" size="lg">
-          <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+        <Card variant="default" size="sm" className="p-5">
+          <form onSubmit={handleSubmit} className="space-y-3.5" noValidate>
             {error ? <Alert variant="danger" size="sm" message={error} /> : null}
 
             <Input
               label="Nama Lengkap"
               name="name"
+              size="sm"
               autoComplete="name"
               placeholder="Misal: Budi Santoso"
               value={name}
@@ -58,6 +63,7 @@ export function RegisterPage() {
               label="Alamat Email"
               name="email"
               type="email"
+              size="sm"
               autoComplete="email"
               placeholder="nama@email.com"
               value={email}
@@ -71,6 +77,7 @@ export function RegisterPage() {
             <Input
               label="Password"
               name="password"
+              size="sm"
               type={showPassword ? 'text' : 'password'}
               autoComplete="new-password"
               placeholder="Minimal 6 karakter"
@@ -98,7 +105,7 @@ export function RegisterPage() {
             />
 
             <div className="pt-1">
-              <Button type="submit" variant="primary" size="md" fullWidth loading={loading}>
+              <Button type="submit" variant="primary" size="sm" fullWidth loading={loading}>
                 Daftar Akun
               </Button>
             </div>
@@ -114,13 +121,6 @@ export function RegisterPage() {
             </Link>
           </div>
         </Card>
-
-        <footer className="flex items-center justify-center gap-2 text-xs text-ink-secondary">
-          <Badge variant="info" size="sm">
-            Multi-User JWT
-          </Badge>
-          <span>Dompet Saldo Utama dan Tabungan diinisialisasi otomatis.</span>
-        </footer>
       </div>
     </main>
   )

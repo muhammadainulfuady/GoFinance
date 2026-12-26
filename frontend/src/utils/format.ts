@@ -93,3 +93,30 @@ export function formatLocalTime(isoUtc: string, timezone = DEFAULT_TIMEZONE): st
 export function formatLocalDateTime(isoUtc: string, timezone = DEFAULT_TIMEZONE): string {
   return `${formatLocalDate(isoUtc, timezone)}, ${formatLocalTime(isoUtc, timezone)}`
 }
+
+export function formatLiveClock(date: Date, timezone = DEFAULT_TIMEZONE): string {
+  const formatted = new Intl.DateTimeFormat('id-ID', {
+    timeZone: resolveTimezone(timezone),
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: false,
+  }).format(date)
+
+  return formatted.replace(/\./g, ':')
+}
+
+export function getNextLocalDate(yyyyMmDd: string): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(yyyyMmDd.trim())
+  if (!match) {
+    return yyyyMmDd
+  }
+  const year = Number.parseInt(match[1], 10)
+  const monthIdx = Number.parseInt(match[2], 10) - 1
+  const day = Number.parseInt(match[3], 10)
+  const next = new Date(Date.UTC(year, monthIdx, day + 1))
+  const ny = next.getUTCFullYear()
+  const nm = String(next.getUTCMonth() + 1).padStart(2, '0')
+  const nd = String(next.getUTCDate()).padStart(2, '0')
+  return `${ny}-${nm}-${nd}`
+}

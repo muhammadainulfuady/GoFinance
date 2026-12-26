@@ -40,9 +40,9 @@ export function SavingsLedgerModal({
       onClose={onClose}
       title="Riwayat Dana Masuk Tabungan"
       description="Rekap pertumbuhan Tabungan dari Nabung Manual dan sisa jatah harian."
-      size="lg"
+      size="md"
       footer={
-        <Button variant="outline" onClick={onClose}>
+        <Button size="sm" variant="outline" onClick={onClose}>
           Tutup
         </Button>
       }
@@ -56,6 +56,7 @@ export function SavingsLedgerModal({
       ) : error ? (
         <Alert
           variant="danger"
+          size="sm"
           message={error}
           action={
             <Button size="sm" variant="outline" leftIcon={<BiRefresh className="h-4 w-4" />} onClick={onRetry}>

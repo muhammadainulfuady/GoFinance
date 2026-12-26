@@ -181,12 +181,16 @@ export async function apiFetch<T>(path: string, options: ApiRequestOptions = {})
     ...options.headers,
   }
 
-  let bodyPayload: string | undefined
+  let bodyPayload: BodyInit | undefined
   if (options.body !== undefined) {
-    if (!headers['Content-Type']) {
-      headers['Content-Type'] = 'application/json'
+    if (options.body instanceof FormData) {
+      bodyPayload = options.body
+    } else {
+      if (!headers['Content-Type']) {
+        headers['Content-Type'] = 'application/json'
+      }
+      bodyPayload = typeof options.body === 'string' ? options.body : JSON.stringify(options.body)
     }
-    bodyPayload = typeof options.body === 'string' ? options.body : JSON.stringify(options.body)
   }
 
   if (!options.skipAuth) {

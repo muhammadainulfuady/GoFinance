@@ -19,7 +19,7 @@ request:
     - name: baseUrl
       value: http://localhost:8080/api/v1
     - name: token
-      value: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZF91c2VycyI6MSwiZW1haWwiOiJidWRpQGV4YW1wbGUuY29tIiwiZXhwIjoxNzk4ODMxODQ2LCJpYXQiOjE3OTgyMjcwNDZ9.RAciHMx_tF0YdMuDMbwwi6iS05Y2RR5OPf_PCnS4ejo
+      value: ""
     - name: timezone
       value: Asia/Jakarta
     - name: allowanceId
