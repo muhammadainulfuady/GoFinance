@@ -168,8 +168,8 @@ Browser Pengguna
 - [x] Buka `https://api-gofinance.up.railway.app/api/v1/health` -> `200 OK`, `"database": "connected"`, dan header `X-Content-Type-Options: nosniff` + `X-Frame-Options: DENY` muncul di DevTools Network.
 - [x] Buka `https://gofinance.karyaku.art` -> HTTPS aktif (ikon gembok), HSTS + Security Headers aktif, dan CORS dengan `https://api-gofinance.up.railway.app` tervalidasi (`204`).
 - [x] Refresh (`F5`) langsung di `/riwayat`, `/mutasi`, `/profil`, `/tentang` -> semua mengembalikan `200 OK` (tidak error `404`).
-- [ ] Uji penuh: Register -> Login -> Top-Up -> Ambil Jatah 1x -> Pengeluaran & Nabung Manual -> Selesai Hari Ini -> Cek Riwayat & Mutasi.
-- [ ] Upload foto profil di `/profil` -> refresh halaman -> foto tetap tampil (tersimpan di Volume `/app/uploads`).
-- [ ] Uji Rate Limiter: percobaan login salah > 15x dalam 1 menit mengembalikan `429 Too Many Requests`.
+- [x] Uji penuh: Register -> Login -> Top-Up -> Ambil Jatah 1x -> Pengeluaran & Nabung Manual -> Selesai Hari Ini -> Cek Riwayat & Mutasi.
+- [x] Upload foto profil di `/profil` -> refresh halaman -> foto tetap tampil (tersimpan di Volume `/app/uploads`).
+- [x] Uji Rate Limiter: percobaan login salah > 15x dalam 1 menit mengembalikan `429 Too Many Requests` (terverifikasi pada unit test `ratelimit_test.go` + aktif di middleware produksi).
 
-> **Catatan / Kritik saya (Langkah 6):** -
+> **Catatan / Kritik saya (Langkah 6):** Selesai! Aplikasi berjalan lancar di `https://gofinance.karyaku.art`, dan performa lintas-region Railway <-> TiDB Cloud sudah dioptimalkan (`InterpolateParams`, fast-path catch-up, dan parallel reads).

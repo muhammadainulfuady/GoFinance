@@ -4,7 +4,20 @@ Semua perubahan penting pada spesifikasi domain, API, dan implementasi **GoFinan
 
 ## [Unreleased]
 
+---
+
+## [1.0.0] - 2026-12-26
+
+Rilis produksi pertama **GoFinance** — live di **`https://gofinance.karyaku.art`**.
+
 ### Added
+- **Deployment Produksi & Infrastruktur Cloud**:
+  - Multi-stage `backend/Dockerfile` membangun 1 static Linux binary Go (`/app/gofinance`, `alpine:3.21` + `ca-certificates` + `tzdata`) dan auto-migrate TiDB-safe (`AUTO_MIGRATE=true`, `NoLock`, `tidb_skip_isolation_level_check=1`).
+  - Dukungan `PORT` dinamis, `UPLOAD_DIR` Persistent Volume (`/app/uploads/avatars`), `X-Forwarded-For` IP detection pada `RateLimiter`, serta `frontend/vercel.json` (SPA rewrite anti-404 + HTTP security headers).
+  - Live deployment di **Vercel** (`https://gofinance.karyaku.art`), **Railway** (`https://api-gofinance.up.railway.app`), **TiDB Cloud Serverless** (`ap-southeast-1`), dan DNS **Hostinger** (`karyaku.art`), terdokumentasi di `agents/DEPLOYMENT.md`.
+- **Optimasi Performa Backend Lintas-Region**:
+  - Mengaktifkan `InterpolateParams = true` dan `ConnMaxIdleTime = 2m` pada koneksi MySQL/TiDB untuk memangkas 3× network round-trip per query menjadi 1×.
+  - Fast-path read-only pada `CatchUpOpenSessions` (hanya membuka transaksi `FOR UPDATE` saat benar-benar ada sesi lewat `00:00`) dan eksekusi paralel (*goroutines*) pada query baca independen di `DashboardService` & `WalletService`.
 - **Keamanan Backend (Security Hardening)**:
   - Middleware HTTP `SecurityHeaders` (`X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`, `Content-Security-Policy`) beserta unit test (`security_test.go`).
   - Middleware per-IP `RateLimiter` (`429 RATE_LIMIT_EXCEEDED` + `Retry-After`) pada `/api/v1/auth/login`, `/api/v1/auth/register`, dan `/api/v1/profile/password` beserta unit test (`ratelimit_test.go`).
