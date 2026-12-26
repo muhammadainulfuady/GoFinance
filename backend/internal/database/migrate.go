@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 
 	mysqldriver "github.com/go-sql-driver/mysql"
 	"github.com/golang-migrate/migrate/v4"
@@ -14,7 +15,7 @@ import (
 )
 
 // RunMigrationsUp applies all embedded SQL migrations idempotently.
-// Uses NoLock=true for full compatibility with TiDB Cloud Serverless and MySQL 8.
+// Uses NoLock=true and enables tidb_skip_isolation_level_check for TiDB Cloud Serverless compatibility.
 func RunMigrationsUp(ctx context.Context, rawDSN string) error {
 	parsed, err := mysqldriver.ParseDSN(rawDSN)
 	if err != nil {
@@ -22,11 +23,24 @@ func RunMigrationsUp(ctx context.Context, rawDSN string) error {
 	}
 	parsed.MultiStatements = true
 
+	// TiDB Cloud Serverless rejects golang-migrate's SERIALIZABLE transactions unless this session variable is set.
+	if strings.Contains(strings.ToLower(parsed.Addr), "tidb") {
+		if parsed.Params == nil {
+			parsed.Params = make(map[string]string)
+		}
+		parsed.Params["tidb_skip_isolation_level_check"] = "1"
+	}
+
 	db, err := NewMySQL(ctx, parsed.FormatDSN())
 	if err != nil {
 		return fmt.Errorf("connect migration mysql: %w", err)
 	}
 	defer func() { _ = db.Close() }()
+
+	// Pin migration pool to 1 connection and also attempt the session variable for custom TiDB hostnames.
+	db.SetMaxOpenConns(1)
+	db.SetMaxIdleConns(1)
+	_, _ = db.ExecContext(ctx, "SET SESSION tidb_skip_isolation_level_check = 1")
 
 	sourceDriver, err := iofs.New(migrations.FS, ".")
 	if err != nil {

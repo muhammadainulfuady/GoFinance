@@ -1,6 +1,7 @@
 # DEPLOYMENT — GoFinance (`karyaku.art`)
 
-Panduan deploy **GoFinance** secara aman, terstruktur, dan mudah dipahami untuk arsitektur:
+Panduan sekaligus **tracker belajar langkah-demi-langkah** untuk deploy **GoFinance** secara aman dan rapi:
+
 - **Database**: **TiDB Cloud Serverless** (Gratis 5 GB, MySQL-compatible + wajib TLS)
 - **Backend**: **Railway** (Root Directory `backend/`, Docker Multi-Stage -> **1 file binary Go `/app/gofinance`** + Persistent Volume avatar)
 - **Frontend**: **Vercel** (Root Directory `frontend/`, React + Vite SPA)
@@ -8,155 +9,167 @@ Panduan deploy **GoFinance** secara aman, terstruktur, dan mudah dipahami untuk 
 
 ---
 
-## Cerita & Pilihan Arsitektur
-
-> - **Backend**: Railway memanggil folder `backend/` dengan Docker yang mem-build Go menjadi **1 file binary** (`/app/gofinance`), karena 1 project Railway bisa menampung beberapa service sekaligus.
-> - **Frontend**: Vercel (`https://gofinance.karyaku.art`).
-> - **Database**: TiDB Cloud Serverless gratis 5 GB (`DB_DSN` dengan TLS).
-
----
-
-## 1. Peta Subdomain & Alur Koneksi
+## Peta Subdomain & Alur Koneksi
 
 ```text
 Browser Pengguna
    │
-   ├── https://gofinance.karyaku.art       ──► Vercel (React SPA + vercel.json)
+   ├── https://gofinance.karyaku.art          ──► Vercel Free (React SPA + Custom Domain gratis)
    │
-   └── https://api-gofinance.karyaku.art   ──► Railway (Docker 1 binary Go + Volume /app/uploads)
-                                                  │
-                                                  ▼ (TLS encrypted)
-                                           TiDB Cloud Serverless (MySQL 5 GB Free)
+   └── https://<service>.up.railway.app       ──► Railway Free (Docker 1 binary Go + Volume 505 MB)
+                                                     │
+                                                     ▼ (TLS encrypted)
+                                              TiDB Cloud Serverless (MySQL 5 GB Free)
 ```
 
-> **Kenapa `api-gofinance.karyaku.art` dan bukan `api.gofinance.karyaku.art`?**
-> Subdomain 1 tingkat (`*.karyaku.art`) otomatis didukung sertifikat SSL gratis standar di Railway, Vercel, dan Cloudflare tanpa perlu konfigurasi wildcard multi-level.
+> **Catatan Paket Gratis 2026:**
+> - **Vercel Free (Hobby)** mendukung Custom Domain gratis (`https://gofinance.karyaku.art`).
+> - **Railway Free** tidak menyediakan Custom Domain, tetapi menyediakan domain HTTPS otomatis `*.up.railway.app` (`Generate Domain`) + 1 Persistent Volume (`505 MB`) + hingga 3 service dalam 1 project. *(Custom domain Railway tersedia mulai paket Hobby $5/bulan.)*
 
 ---
 
-## 2. File Persiapan Deploy yang Sudah Disiapkan di Repo
+## Langkah 0 — Persiapan Kode & Push ke GitHub (`SELESAI`)
 
-Semua persiapan kode sudah siap pakai dan teruji:
-- [x] **[backend/Dockerfile](file:///D:/PROJECT/GoFinance/backend/Dockerfile)** & **[backend/.dockerignore](file:///D:/PROJECT/GoFinance/backend/.dockerignore)**:
-  - **Stage 1 (`builder`)**: compile Go dengan `CGO_ENABLED=0 GOOS=linux -trimpath -ldflags="-s -w"` menjadi **1 file binary statis `/app/gofinance`** (sudah menyertakan `migrations` via `//go:embed` dan `tzdata`).
-  - **Stage 2 (`alpine:3.21`)**: image produksi sangat ramping (~20 MB) yang memasang `ca-certificates` (**wajib** agar koneksi `tls=true` ke TiDB Cloud tidak kena error `x509`).
-- [x] **Auto-Migrate & Fallback `PORT`** ([config.go](file:///D:/PROJECT/GoFinance/backend/internal/config/config.go), [migrate.go](file:///D:/PROJECT/GoFinance/backend/internal/database/migrate.go), [main.go](file:///D:/PROJECT/GoFinance/backend/cmd/api/main.go)):
-  - Membaca `APP_PORT` -> fallback ke `PORT` (disuntikkan otomatis oleh Railway) -> `8080`.
-  - Saat `AUTO_MIGRATE=true` (default di Docker), binary `/app/gofinance` otomatis menjalankan migrasi tabel ke TiDB Cloud (`NoLock: true` agar 100% kompatibel dengan TiDB Serverless) sebelum membuka port HTTP.
-  - `RateLimiter` membaca IP asli pengguna dari `X-Forwarded-For` di belakang proxy Railway.
-- [x] **[frontend/vercel.json](file:///D:/PROJECT/GoFinance/frontend/vercel.json)**:
-  - SPA rewrite `/(.*)` -> `/index.html` agar refresh di `/riwayat`, `/mutasi`, `/profil`, `/tentang` tidak 404, plus header keamanan (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`).
+- [x] Tambah dukungan fallback `PORT`, `AUTO_MIGRATE`, dan `UPLOAD_DIR` di [config.go](file:///D:/PROJECT/GoFinance/backend/internal/config/config.go).
+- [x] Tambah auto-migrate TiDB-safe (`NoLock: true`) di [migrate.go](file:///D:/PROJECT/GoFinance/backend/internal/database/migrate.go) & [main.go](file:///D:/PROJECT/GoFinance/backend/cmd/api/main.go).
+- [x] Perbarui `RateLimiter` agar membaca IP asli di belakang proxy Railway (`X-Forwarded-For`) di [ratelimit.go](file:///D:/PROJECT/GoFinance/backend/internal/middleware/ratelimit.go).
+- [x] Buat [backend/Dockerfile](file:///D:/PROJECT/GoFinance/backend/Dockerfile) (multi-stage build 1 binary Linux `/app/gofinance` + `ca-certificates` untuk TLS TiDB) dan [backend/.dockerignore](file:///D:/PROJECT/GoFinance/backend/.dockerignore).
+- [x] Buat [frontend/vercel.json](file:///D:/PROJECT/GoFinance/frontend/vercel.json) (SPA rewrite anti-404 + HTTP security headers).
+- [x] Verifikasi `go vet`, `go test` (8 paket lulus), uji compile 1 binary Linux (`11.03 MB`), `tsc`, `oxlint`, `vite build`, lalu push ke GitHub `main` (`d780245`).
+
+> **Catatan / Kritik saya (Langkah 0):** -
 
 ---
 
-## 3. Panduan Eksekusi Langkah Demi Langkah
+## Langkah 1 — Setup Database di TiDB Cloud Serverless (Gratis 5 GB)
 
-Ikuti urutan ini persis dari Langkah 1 ke Langkah 5 agar setiap komponen langsung terhubung mulus.
+**Kenapa ini penting?**
 
-### Langkah 1 — Buat Database di TiDB Cloud Serverless (Gratis 5 GB)
-1. Daftar / login ke **https://tidbcloud.com**.
-2. Klik **Create Cluster** -> pilih **Serverless** (Free, 5 GB) -> pilih Region terdekat (misal **Singapore (`ap-southeast-1`)** agar latency dari Indonesia rendah).
-3. Setelah cluster siap, klik **SQL Editor** (atau **Connect**), lalu buat database bernama `gofinance`:
-   ```sql
-   CREATE DATABASE IF NOT EXISTS gofinance;
-   ```
-4. Klik tombol **Connect** -> pilih bahasa **Go (go-sql-driver/mysql)** -> klik **Generate Password** lalu **simpan password-nya** (hanya muncul sekali!).
-5. Catat parameter koneksi (`Host`, `Port` biasanya `4000`, `User`, `Password`), lalu susun menjadi 1 baris **`DB_DSN`**:
-   ```text
-   <USER>:<PASSWORD>@tcp(<HOST>:4000)/gofinance?parseTime=true&loc=UTC&tls=true
-   ```
-   > **Penting:** Wajib ada `parseTime=true&loc=UTC&tls=true`. Tanpa `tls=true`, TiDB Cloud akan menolak koneksi demi keamanan.
+- Pilih region **Singapore (`ap-southeast-1`)** agar jarak jaringan dekat Indonesia -> query cepat.
+- Wajib pakai `parseTime=true&loc=UTC&tls=true` agar timestamp Go akurat (untuk auto-close `00:00`) dan koneksi terenkripsi TLS.
+- Tabel tidak perlu dibuat manual karena binary Go akan otomatis menjalankannya lewat `AUTO_MIGRATE=true`.
 
----
+**Checklist Eksekusi:**
 
-### Langkah 2 — Generate `JWT_SECRET` Produksi yang Kuat
-Di mode produksi (`APP_ENV=production`), backend GoFinance **wajib** menolak secret di bawah 32 karakter. Jalankan perintah ini di PowerShell laptop kamu untuk membuat secret acak 64 karakter:
+- [x] Daftar / login di **https://tidbcloud.com** (bisa pakai akun GitHub).
+- [x] Klik **Create Cluster** -> pilih **Serverless (Free 5 GB)** -> Region **AWS Singapore (`ap-southeast-1`)** -> nama `gofinance-db` -> klik **Create**.
+- [x] Tunggu status cluster **Available**, lalu buka **SQL Editor** dan jalankan:
+  ```sql
+  CREATE DATABASE IF NOT EXISTS gofinance;
+  ```
+- [x] Klik tombol **Connect** -> pilih **Go (go-sql-driver/mysql)** -> klik **Generate Password** lalu simpan password di tempat aman _(hanya muncul 1 kali!)_.
+- [x] Susun 1 baris **`DB_DSN`** di catatan pribadimu _(jangan tulis password asli di file ini / GitHub)_:
+  ```text
+  <USERNAME>:<PASSWORD>@tcp(<HOST>:4000)/gofinance?parseTime=true&loc=UTC&tls=true
+  ```
 
-```powershell
-node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
-```
-
-Simpan hasilnya di tempat aman (password manager / catatan sementara) — **jangan pernah ditulis ke kode atau GitHub**.
+> **Catatan / Kritik saya (Langkah 1):** Sudah paham: tidak perlu copy-paste `mysql.RegisterTLSConfig("tidb", ...)`, cukup pakai `DB_DSN` dengan `?parseTime=true&loc=UTC&tls=true` untuk ditempel di Railway Variables pada Langkah 3. *(Username cluster disamarkan demi keamanan repo publik.)*
 
 ---
 
-### Langkah 3 — Deploy Backend Go di Railway (`api-gofinance.karyaku.art`)
-1. Login ke **https://railway.app** dengan akun GitHub.
-2. Klik **New Project** -> **Deploy from GitHub repo** -> pilih `muhammadainulfuady/GoFinance`.
-3. Sebelum/sesudah service terbuat, buka tab **Settings** pada service tersebut:
-   - **Service Name**: ubah menjadi `gofinance-backend` (supaya rapi saat nanti menambah service lain di project yang sama).
-   - **Root Directory**: isi **`backend`** *(penting agar Railway langsung mendeteksi `backend/Dockerfile`!)*.
-   - **Healthcheck Path**: isi **`/api/v1/health`** (opsional, direkomendasikan agar Railway otomatis tahu kapan server sehat).
-4. Buka tab **Variables**, tambahkan variabel berikut satu per satu:
-   | Variable | Nilai |
-   |---|---|
-   | `APP_ENV` | `production` |
-   | `AUTO_MIGRATE` | `true` |
-   | `UPLOAD_DIR` | `/app/uploads/avatars` |
-   | `DEFAULT_TIMEZONE` | `Asia/Jakarta` |
-   | `JWT_TTL_HOURS` | `168` *(atau `24` bila ingin sesi login lebih singkat)* |
-   | `JWT_SECRET` | *(paste hasil 64 karakter dari Langkah 2)* |
-   | `DB_DSN` | *(paste string TiDB Cloud dari Langkah 1)* |
-   | `CORS_ALLOWED_ORIGINS` | `https://gofinance.karyaku.art` |
-   *(Tidak perlu isi `PORT` atau `APP_PORT` — Railway menyuntikkan `PORT` secara otomatis.)*
-5. **Pasang Persistent Volume untuk Foto Profil (Penting!):**
-   - Di halaman project Railway, klik kanan canvas (atau klik **+ New -> Volume**) -> hubungkan ke service `gofinance-backend`.
-   - Set **Mount Path** = **`/app/uploads`**.
-   - Dengan ini, foto profil yang diunggah user ke `/app/uploads/avatars` **tidak akan hilang** saat kamu melakukan redeploy!
-6. Tunggu build Docker & deploy selesai (cek tab **Deploy Logs** — pastikan muncul `Database migrations are up to date` dan `GoFinance API listening`).
-7. Buka tab **Settings -> Networking**:
-   - Klik **Generate Domain** untuk uji cepat: buka `https://<domain-railway>/api/v1/health` dan pastikan keluar `{"code":200,"status":"OK",...,"database":"connected"}`.
-   - Klik **+ Custom Domain** -> ketik **`api-gofinance.karyaku.art`** -> salin target **CNAME** yang diberikan Railway (misal `xxxx.up.railway.app`).
+## Langkah 2 — Generate `JWT_SECRET` Produksi yang Kuat
+
+**Kenapa ini penting?**
+
+- `JWT_SECRET` adalah kunci tanda tangan token login pengguna. Jika pendek/mudah ditebak, orang luar bisa memalsukan token login.
+- Backend GoFinance sudah kita kunci agar **menolak startup** bila `APP_ENV=production` dan `JWT_SECRET < 32` karakter.
+
+**Checklist Eksekusi:**
+
+- [x] Jalankan di PowerShell laptop kamu untuk membuat secret acak 64 karakter:
+  ```powershell
+  node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+  ```
+- [x] Simpan hasilnya di catatan sementara/password manager untuk ditempel ke Railway di Langkah 3 _(jangan simpan di repo GitHub)_.
+
+> **Catatan / Kritik saya (Langkah 2):** -
 
 ---
 
-### Langkah 4 — Deploy Frontend React di Vercel (`gofinance.karyaku.art`)
-1. Login ke **https://vercel.com** dengan akun GitHub.
-2. Klik **Add New -> Project** -> Import `muhammadainulfuady/GoFinance`.
-3. Atur konfigurasi build:
-   - **Project Name**: `gofinance`
-   - **Framework Preset**: `Vite`
-   - **Root Directory**: klik **Edit** -> pilih **`frontend`**
-   - **Build Command**: `npm run build`
-   - **Output Directory**: `dist`
-4. Buka bagian **Environment Variables**, tambahkan:
-   | Name | Value |
-   |---|---|
-   | `VITE_API_BASE_URL` | `https://api-gofinance.karyaku.art/api/v1` |
-5. Klik **Deploy** dan tunggu selesai (~30 detik).
-6. Setelah sukses, buka tab **Settings -> Domains** -> ketik **`gofinance.karyaku.art`** -> klik **Add** -> salin target **CNAME** dari Vercel (biasanya `cname.vercel-dns.com` atau target khusus dari Vercel).
+## Langkah 3 — Deploy Backend Go di Railway (`*.up.railway.app`)
+
+**Kenapa ini penting?**
+
+- Setting **Settings -> Source -> Root Directory = `/backend`** membuat Railway langsung memakai `backend/Dockerfile` untuk membangun 1 file binary Go yang ringan.
+- Memasang **Persistent Volume** di `/app/uploads` (gratis `505 MB` di Railway Free) mencegah foto profil pengguna hilang saat redeploy.
+- Tidak perlu mengisi `PORT` manual karena Railway menyuntikkan variabel `PORT` secara otomatis.
+
+**Checklist Eksekusi (Sesuai UI `railway.com` 2026):**
+
+- [ ] Login ke **https://railway.com** memakai GitHub -> **New Project -> Deploy from GitHub repo** -> pilih `muhammadainulfuady/GoFinance`.
+- [ ] Klik kartu service di canvas -> buka tab **Settings**, lalu gunakan menu di sisi kanan:
+  - [ ] Menu **Source** -> isi **Root Directory** = **`/backend`** lalu simpan.
+  - [ ] Menu **Deploy** -> isi **Healthcheck Path** = **`/api/v1/health`**.
+- [ ] Buka tab **Variables** -> **RAW Editor**, tempel variabel berikut lalu simpan:
+  - [ ] `APP_ENV` = `production`
+  - [ ] `AUTO_MIGRATE` = `true`
+  - [ ] `UPLOAD_DIR` = `/app/uploads/avatars`
+  - [ ] `DEFAULT_TIMEZONE` = `Asia/Jakarta`
+  - [ ] `JWT_TTL_HOURS` = `168` _(atau `24` jika ingin sesi lebih pendek)_
+  - [ ] `JWT_SECRET` = _(hasil 64 karakter dari Langkah 2)_
+  - [ ] `DB_DSN` = _(string koneksi TiDB Cloud dari Langkah 1 dengan `?parseTime=true&loc=UTC&tls=true`)_
+  - [ ] `CORS_ALLOWED_ORIGINS` = `https://gofinance.karyaku.art`
+- [ ] Klik kanan area kosong di canvas -> pilih **Volume** -> hubungkan ke service -> isi **Mount Path** = **`/app/uploads`**.
+- [ ] Cek tab **Deployments -> Deploy Logs**: pastikan muncul `Database migrations are up to date` dan `GoFinance API listening`.
+- [ ] Buka **Settings -> Networking -> Public networking**:
+  - [ ] Klik **`Generate Domain`** -> salin URL `https://<service>.up.railway.app`.
+  - [ ] Uji di browser `https://<service>.up.railway.app/api/v1/health` -> pastikan `200 OK` (`database: connected`).
+
+> **Catatan / Kritik saya (Langkah 3):** -
 
 ---
 
-### Langkah 5 — Hubungkan DNS Subdomain di Hostinger (`karyaku.art`)
-1. Login ke **hPanel Hostinger** -> menu **Domains** -> klik **Manage** pada **`karyaku.art`**.
-2. Buka menu **DNS / Nameservers** -> tab **DNS Records**.
-3. Tambahkan **2 record CNAME** baru:
+## Langkah 4 — Deploy Frontend React di Vercel (`gofinance.karyaku.art`)
 
-| Type | Name | Target / Points to | TTL |
-|---|---|---|---|
-| `CNAME` | `gofinance` | *(target CNAME dari Vercel)* | `3600` (atau default) |
-| `CNAME` | `api-gofinance` | *(target CNAME dari Railway)* | `3600` (atau default) |
+**Kenapa ini penting?**
 
-4. Tunggu propagasi DNS (biasanya 5–15 menit). Kembali ke dashboard **Railway** & **Vercel** sampai keduanya menampilkan status **Valid / SSL Active (HTTPS)**.
+- Vercel Free (Hobby) menyajikan file statis hasil `vite build` lewat CDN global secara gratis **termasuk Custom Domain + HTTPS gratis**.
+- File `frontend/vercel.json` memastikan semua rute React (`/riwayat`, `/mutasi`, `/profil`, `/tentang`) tetap kembali ke `index.html` saat halaman di-refresh.
+
+**Checklist Eksekusi:**
+
+- [ ] Login ke **https://vercel.com** memakai GitHub.
+- [ ] Klik **Add New -> Project** -> Import `muhammadainulfuady/GoFinance`.
+- [ ] Konfigurasi build:
+  - [ ] **Root Directory**: klik **Edit** -> pilih `frontend`
+  - [ ] **Framework Preset**: `Vite`
+  - [ ] **Build Command**: `npm run build`
+  - [ ] **Output Directory**: `dist`
+- [ ] Tambahkan Environment Variable:
+  - [ ] `VITE_API_BASE_URL` = `https://<service>.up.railway.app/api/v1` *(pakai domain Railway dari Langkah 3)*
+- [ ] Klik **Deploy** dan tunggu selesai.
+- [ ] Buka **Settings -> Domains** -> tambahkan **`gofinance.karyaku.art`** -> catat target **CNAME** dari Vercel.
+
+> **Catatan / Kritik saya (Langkah 4):** -
 
 ---
 
-## 4. Checklist Verifikasi Live Produksi (Wajib Dicek Setelah Domain Aktif)
+## Langkah 5 — Hubungkan DNS Subdomain di Hostinger (`karyaku.art`)
 
-- [ ] **Health & Security Headers**: Buka `https://api-gofinance.karyaku.art/api/v1/health` -> `200 OK`, `"database": "connected"`, dan di DevTools -> Network Response Headers muncul `X-Content-Type-Options: nosniff` & `X-Frame-Options: DENY`.
-- [ ] **HTTPS & Nol Error CORS**: Buka `https://gofinance.karyaku.art` -> icon gembok HTTPS aktif, DevTools Console 0 error CORS.
-- [ ] **SPA Refresh Aman**: Buka `/riwayat`, `/mutasi`, `/profil`, `/tentang` lalu tekan `F5` (refresh) -> tidak muncul `404`.
-- [ ] **Alur Penuh & Isolasi Data**: Register akun baru -> Login -> Top-Up Saldo Utama -> Ambil Jatah 1x -> Catat Pengeluaran & Nabung Manual -> Selesai Hari Ini -> Cek Riwayat & Mutasi.
-- [ ] **Persistent Avatar Volume**: Upload foto profil di `/profil` -> refresh halaman -> pastikan foto tetap tampil (dan tetap ada setelah 1x redeploy di Railway).
-- [ ] **Rate Limiter Aktif**: Percobaan login salah > 15x dalam 1 menit mengembalikan `429 Too Many Requests`.
+**Kenapa ini penting?**
+
+- Karena backend memakai domain HTTPS otomatis Railway (`*.up.railway.app`), di Hostinger kamu cukup menambahkan **1 record CNAME** untuk `gofinance.karyaku.art` ke Vercel!
+
+**Checklist Eksekusi:**
+
+- [ ] Login ke **hPanel Hostinger -> Domains -> `karyaku.art` -> DNS / Nameservers -> DNS Records**.
+- [ ] Tambahkan 1 record CNAME:
+  - [ ] `Type: CNAME` | `Name: gofinance` | `Target: <CNAME dari Vercel>` | `TTL: 3600`
+- [ ] Tunggu propagasi DNS (5–15 menit) sampai status SSL/HTTPS di **Vercel** berubah menjadi **Valid / Active**.
+
+> **Catatan / Kritik saya (Langkah 5):** -
 
 ---
 
-## 5. Catatan Progres Deploy
+## Langkah 6 — Uji Live Produksi & Keamanan
 
-- **TiDB Cloud Serverless:** `[ ]` Belum / `[ ]` Selesai
-- **Railway (`api-gofinance.karyaku.art` + Volume `/app/uploads`):** `[ ]` Belum / `[ ]` Selesai
-- **Vercel (`gofinance.karyaku.art`):** `[ ]` Belum / `[ ]` Selesai
-- **Hostinger DNS (`karyaku.art`):** `[ ]` Belum / `[ ]` Selesai
-- **Catatan / Error yang ditemui:** *(tulis di sini kalau ada error saat eksekusi, langsung kita bedah bersama)*
+**Checklist Verifikasi Akhir:**
+
+- [ ] Buka `https://<service>.up.railway.app/api/v1/health` -> `200 OK`, `"database": "connected"`, dan header `X-Content-Type-Options: nosniff` + `X-Frame-Options: DENY` muncul di DevTools Network.
+- [ ] Buka `https://gofinance.karyaku.art` -> HTTPS aktif (ikon gembok), DevTools Console 0 error CORS.
+- [ ] Refresh (`F5`) langsung di `/riwayat`, `/mutasi`, `/profil`, `/tentang` -> tidak error `404`.
+- [ ] Uji penuh: Register -> Login -> Top-Up -> Ambil Jatah 1x -> Pengeluaran & Nabung Manual -> Selesai Hari Ini -> Cek Riwayat & Mutasi.
+- [ ] Upload foto profil di `/profil` -> refresh halaman -> foto tetap tampil (tersimpan di Volume `/app/uploads`).
+- [ ] Uji Rate Limiter: percobaan login salah > 15x dalam 1 menit mengembalikan `429 Too Many Requests`.
+
+> **Catatan / Kritik saya (Langkah 6):** -
