@@ -78,11 +78,15 @@ frontend/src/
 │   │   └── CloseDayConfirmModal.tsx
 │   ├── history/
 │   │   └── HistorySummaryCard.tsx
+│   ├── profile/
+│   │   ├── AvatarUploadCard.tsx # Preview Avatar + pilih foto/hapus foto (murni props)
+│   │   ├── ProfileFormCard.tsx  # Form edit nama & email (murni props)
+│   │   └── PasswordFormCard.tsx # Form ganti password lama -> baru (murni props)
 │   └── docs/
 │       ├── ComponentCatalogData.ts  # Metadata daftar komponen, varian, dan tabel props
 │       └── PropsTable.tsx           # Tabel props reusable untuk halaman /design-system
 ├── context/
-│   └── AuthContext.tsx          # State auth token + user + helper login/logout
+│   └── AuthContext.tsx          # State auth token + user (termasuk avatar_url) + updateUser()
 ├── hooks/
 │   ├── useAuthForm.ts           # Logic submit register/login + field errors API
 │   ├── useDashboard.ts          # Fetch dashboard, catch-up banner, listener visibilitychange
@@ -90,13 +94,15 @@ frontend/src/
 │   ├── useAllowanceActions.ts   # Take (1x), Update (Sesuaikan Jatah), Delete allowance
 │   ├── useTransactionActions.ts # Create, Update, Delete transaksi + tangkap INSUFFICIENT_ALLOWANCE
 │   ├── useCloseSession.ts       # Eksekusi Selesai Hari Ini manual
-│   └── useHistory.ts            # Fetch daftar riwayat (/riwayat) & detail (/riwayat/:date)
+│   ├── useHistory.ts            # Fetch daftar riwayat (/riwayat) & detail (/riwayat/:date)
+│   └── useProfile.ts            # Fetch/update profil, ganti password, upload/hapus avatar
 ├── pages/
 │   ├── LoginPage.tsx
 │   ├── RegisterPage.tsx
 │   ├── DashboardPage.tsx
 │   ├── HistoryPage.tsx
 │   ├── HistoryDetailPage.tsx
+│   ├── ProfilePage.tsx          # Halaman pengaturan profil /profil
 │   └── DesignSystemPage.tsx     # Halaman dokumentasi interaktif /design-system
 ├── types/
 │   ├── api.ts                   # ApiResponse<T>, ApiErrorData
@@ -113,8 +119,8 @@ frontend/src/
 Semua komponen domain menerima props eksplisit agar dapat di-preview secara terpisah di `/design-system` memakai data mock maupun di halaman asli dengan data live dari hooks.
 
 ### 3.1 `layout/AppShell`
-- **Props**: `{ userName: string; activeTimezone: string; currentPath: string; onLogout: () => void; children: ReactNode }`
-- **Perilaku UI**: menampilkan header ringkas + navigasi (`Hari Ini`, `Riwayat`) yang adaptif menjadi top bar di desktop (`>= 1024px`) dan bottom bar di mobile (`< 640px`/`< 1024px`), plus area scroll aman (`pb-24 lg:pb-8`).
+- **Props**: `{ userName: string; userEmail?: string; avatarUrl?: string | null; activeTimezone: string; currentPath: string; onNavigateProfile: () => void; onLogout: () => void; children: ReactNode }`
+- **Perilaku UI**: menampilkan header ringkas (`ProfileChip` yang dapat diklik ke `/profil`) + navigasi (`Hari Ini`, `Riwayat`, `Profil`) yang adaptif menjadi top bar di desktop (`>= 1024px`) dan bottom bar di mobile (`< 640px`/`< 1024px`), plus area scroll aman (`pb-24 lg:pb-8`).
 
 ### 3.2 `wallet/SaldoCard` & `wallet/TabunganCard`
 - **`SaldoCard`**:
@@ -185,6 +191,11 @@ Semua komponen domain menerima props eksplisit agar dapat di-preview secara terp
 ### 3.6 `history/HistorySummaryCard`
 - **Props**: `{ item: HistorySummaryItem; activeTimezone: string; onSelectDate: (sessionDate: string) => void }`
 - Dapat dipakai langsung di `HistoryPage` dan di-preview secara independen di `/design-system`.
+
+### 3.7 `profile/*` (`AvatarUploadCard`, `ProfileFormCard`, `PasswordFormCard`)
+- **`AvatarUploadCard`**: `{ name: string; avatarUrl: string | null; uploading: boolean; deleting: boolean; error: string | null; onUploadFile: (file: File) => Promise<void>; onDeleteAvatar: () => Promise<void> }`.
+- **`ProfileFormCard`**: `{ initialName: string; initialEmail: string; saving: boolean; fieldErrors: Record<string, string>; error: string | null; successMessage: string | null; onSubmit: (payload: UpdateProfileRequest) => Promise<void> }`.
+- **`PasswordFormCard`**: `{ saving: boolean; fieldErrors: Record<string, string>; error: string | null; successMessage: string | null; onSubmit: (payload: ChangePasswordRequest) => Promise<boolean> }`.
 
 ---
 

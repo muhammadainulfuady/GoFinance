@@ -50,10 +50,10 @@ Acuan dokumen:
 - `frontend/src/api/finance.ts`
 
 **Checklist**:
-- [ ] Bangun `apiFetch<T>(path, options)` di `client.ts` yang otomatis menambahkan `Authorization: Bearer <token>` dan `X-Timezone: getClientTimezone()`.
-- [ ] Buat class `ApiError` yang membaca envelope `{ code, status, message, data }` (mengambil `data?.error_code` dan `data?.details` untuk mendeteksi `INSUFFICIENT_ALLOWANCE`, `INSUFFICIENT_MAIN_BALANCE`, `ALLOWANCE_BELOW_SPENT`, `VALIDATION_ERROR`, `409`).
-- [ ] Tangani status `401` secara terpusat (hapus token dan picu redirect ke `/login`).
-- [ ] Bungkus semua endpoint backend di `auth.ts` (`register`, `login`) dan `finance.ts` (`getHealth`, `getDashboard`, `adjustWallet`, `getWalletMutations`, `getSavingsLedger`, `takeAllowance`, `updateAllowance`, `deleteAllowance`, `createTransaction`, `updateTransaction`, `deleteTransaction`, `closeToday`, `getHistory`, `getHistoryDetail`).
+- [x] Bangun `apiFetch<T>(path, options)` di `client.ts` yang otomatis menambahkan `Authorization: Bearer <token>` dan `X-Timezone: getClientTimezone()`.
+- [x] Buat class `ApiError` yang membaca envelope `{ code, status, message, data }` (mengambil `data?.error_code` dan `data?.details` untuk mendeteksi `INSUFFICIENT_ALLOWANCE`, `INSUFFICIENT_MAIN_BALANCE`, `ALLOWANCE_BELOW_SPENT`, `VALIDATION_ERROR`, `409`).
+- [x] Tangani status `401` secara terpusat (hapus token dan picu redirect ke `/login`).
+- [x] Bungkus semua endpoint backend di `auth.ts` (`register`, `login`) dan `finance.ts` (`getHealth`, `getDashboard`, `adjustWallet`, `getWalletMutations`, `getSavingsLedger`, `takeAllowance`, `updateAllowance`, `deleteAllowance`, `createTransaction`, `updateTransaction`, `deleteTransaction`, `closeToday`, `getHistory`, `getHistoryDetail`).
 
 **Done**: `getHealth()` dari frontend berhasil memanggil `GET /api/v1/health` backend dan membaca payload JSON 4 field.
 
@@ -74,9 +74,10 @@ Acuan dokumen:
 - `frontend/src/components/ui/index.ts`
 
 **Checklist**:
-- [ ] Bangun seluruh komponen UI Primitives 100% presentational sesuai tabel props di [DESIGN_SYSTEM.md](file:///D:/PROJECT/GoFinance/agents/DESIGN_SYSTEM.md) (tanpa memanggil `src/api/*` atau bisnis logic).
-- [ ] Pastikan aksesibilitas terpenuhi: tap target minimal `44px`, label `<label htmlFor>` terhubung, modal bisa ditutup via `Escape`, kontras teks & border WCAG AA.
-- [ ] Pastikan `NominalInput` mendukung format integer IDR + tombol preset nominal cepat.
+- [x] Bangun seluruh komponen UI Primitives 100% presentational sesuai tabel props di [DESIGN_SYSTEM.md](file:///D:/PROJECT/GoFinance/agents/DESIGN_SYSTEM.md) (tanpa memanggil `src/api/*` atau bisnis logic).
+- [x] Pastikan aksesibilitas terpenuhi: tap target minimal `44px`, label `<label htmlFor>` terhubung, modal bisa ditutup via `Escape`, kontras teks & border WCAG AA.
+- [x] Pastikan `NominalInput` mendukung format integer IDR + tombol preset nominal cepat.
+- [x] Tambahkan `Avatar` dan `ProfileChip` (`src/components/ui/Avatar.tsx`, `ProfileChip.tsx`) dengan dukungan `size: 'sm' | 'md' | 'lg'` dan tampilkan di `/design-system`.
 
 **Done**: Seluruh komponen UI dasar lengkap, bertipe props ketat, dan siap dipakai ulang oleh komponen domain maupun halaman docs.
 
@@ -89,8 +90,8 @@ Acuan dokumen:
 - `frontend/src/pages/DesignSystemPage.tsx`
 
 **Checklist**:
-- [ ] Bangun `PropsTable` untuk merender tabel `Prop | Type | Default | Description` (gaya badge tipe data & default value yang bersih).
-- [ ] Bangun `DesignSystemPage` pada route `/design-system`:
+- [x] Bangun `PropsTable` untuk merender tabel `Prop | Type | Default | Description` (gaya badge tipe data & default value yang bersih).
+- [x] Bangun `DesignSystemPage` pada route `/design-system`:
   - Header `DESIGN SYSTEM V1.0` + pencarian cepat `Cari komponen...`.
   - Sidebar daftar kategori komponen (*UI Primitives* & *Preview Komponen Fitur*) beserta jumlah varian tiap komponen.
   - Preview interaktif varian/ukuran setiap komponen + tabel props + navigasi **Sebelumnya / Selanjutnya** di bawah konten.
@@ -110,10 +111,10 @@ Acuan dokumen:
 - `frontend/src/App.tsx`
 
 **Checklist**:
-- [ ] Bangun `AuthContext` untuk menyimpan token JWT + profil ringkas user di state & `localStorage`, lengkap dengan helper `login` dan `logout`.
-- [ ] Bangun `ProtectedRoute` & `PublicOnlyRoute`, serta daftarkan seluruh route (`/design-system`, `/login`, `/register`, `/`, `/riwayat`, `/riwayat/:date`).
-- [ ] Pisahkan logic submit register/login + mapping `fieldErrors` ke custom hook `useAuthForm.ts`.
-- [ ] Bangun `RegisterPage` & `LoginPage` menggunakan UI Primitives (`Card`, `Input`, `Button`, `Alert`) dengan toggle show/hide password (`BiShow`/`BiHide`), nyaman di mobile maupun desktop.
+- [x] Bangun `AuthContext` untuk menyimpan token JWT + profil ringkas user di state & `localStorage`, lengkap dengan helper `login` dan `logout`.
+- [x] Bangun `ProtectedRoute` & `PublicOnlyRoute`, serta daftarkan seluruh route (`/design-system`, `/login`, `/register`, `/`, `/riwayat`, `/riwayat/:date`).
+- [x] Pisahkan logic submit register/login + mapping `fieldErrors` ke custom hook `useAuthForm.ts`.
+- [x] Bangun `RegisterPage` & `LoginPage` menggunakan UI Primitives (`Card`, `Input`, `Button`, `Alert`) dengan toggle show/hide password (`BiShow`/`BiHide`), nyaman di mobile maupun desktop.
 
 **Done**: User baru bisa mendaftar, otomatis diarahkan ke `/login`, login masuk ke `/`, dan sesi bertahan saat refresh.
 
@@ -124,10 +125,10 @@ Acuan dokumen:
 - `frontend/src/components/layout/AppShell.tsx`
 
 **Checklist**:
-- [ ] Buat `AppShell` murni presentational sesuai props di [COMPONENT_ARCHITECTURE.md](file:///D:/PROJECT/GoFinance/agents/COMPONENT_ARCHITECTURE.md):
+- [x] Buat `AppShell` murni presentational sesuai props di [COMPONENT_ARCHITECTURE.md](file:///D:/PROJECT/GoFinance/agents/COMPONENT_ARCHITECTURE.md):
   - Mobile (`< 640px`): satu kolom penuh, header ringkas (nama user, badge timezone, tombol keluar), bottom navigation (`Hari Ini`, `Riwayat`) dengan tap target `>= 44px` + `pb-24` agar konten tidak tertutup bar.
   - Tablet (`640px–1023px`) & Desktop (`>= 1024px`): top navigation bersih dan container lebar proporsional (`max-w-5xl`).
-- [ ] Pastikan nol horizontal overflow di seluruh lebar viewport.
+- [x] Pastikan nol horizontal overflow di seluruh lebar viewport.
 
 **Done**: Layout shell adaptif diuji rapi pada viewport `375px`, `768px`, dan `1280px`.
 
@@ -222,3 +223,23 @@ Acuan dokumen:
   - Uji viewport mobile (`375px`), tablet (`768px`), dan desktop (`1280px`) tanpa horizontal overflow.
 
 **Done**: `tsc` dan `npm run build` bersih tanpa error, halaman `/design-system` lengkap, dan seluruh alur PRD terverifikasi end-to-end.
+
+---
+
+## Phase F13 — Halaman Profil Pengguna (`/profil`: Foto Avatar, Nama, Email & Password)
+**Target File**:
+- `frontend/src/api/profile.ts`
+- `frontend/src/hooks/useProfile.ts`
+- `frontend/src/components/profile/AvatarUploadCard.tsx`
+- `frontend/src/components/profile/ProfileFormCard.tsx`
+- `frontend/src/components/profile/PasswordFormCard.tsx`
+- `frontend/src/pages/ProfilePage.tsx`
+
+**Checklist**:
+- [ ] Tambahkan endpoint API profil (`getProfile`, `updateProfile`, `changePassword`, `uploadAvatar`, `deleteAvatar`) di `frontend/src/api/profile.ts` dan tambahkan `avatar_url` ke `User` + helper `updateUser` di `AuthContext`.
+- [ ] Bangun custom hook `useProfile.ts` untuk memisahkan seluruh logic fetch, upload multipart, hapus foto, edit nama/email, dan ganti password (termasuk pesan `INVALID_CURRENT_PASSWORD`, `EMAIL_ALREADY_EXISTS`, `FILE_TOO_LARGE`, `INVALID_FILE_TYPE`).
+- [ ] Bangun 3 komponen UI murni (`AvatarUploadCard`, `ProfileFormCard`, `PasswordFormCard`) bergaya Claymorphism + preview gambar lokal sebelum/sesudah upload.
+- [ ] Rakit `ProfilePage.tsx` di route `/profil` dan hubungkan dari `ProfileChip` di header `AppShell`.
+- [ ] Verifikasi `npx tsc --noEmit`, `npm run lint`, `npm run build`, serta uji langsung ganti foto, nama, email, dan login ulang dengan password baru.
+
+**Done**: Pengguna dapat mengganti foto profil, nama, email, dan password secara penuh dari halaman `/profil` dengan sinkronisasi otomatis ke header aplikasi.

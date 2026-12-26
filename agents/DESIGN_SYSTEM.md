@@ -11,46 +11,45 @@ Acuan terkait:
 
 ## 1. Identitas Visual & Prinsip Desain
 
-GoFinance adalah aplikasi **disiplin keuangan harian pribadi**. Karakternya harus terasa **jernih, tenang, dan akuntabel seperti buku kas harian yang rapi**, bukan tampilan SaaS generik ungu-biru atau mode gelap tanpa alasan.
+GoFinance mengusung arah visual **Claymorphism / Neo-Skeuomorphism (3D Glossy / Jelly UI)** dengan palet **Hijau Emerald, Biru Cyan-Ocean, dan Putih Cerah** sesuai arahan pemilik produk.
+
+- **Dial Desain**: `ENERGY 2 / RHYTHM 2 / MOTION 2` (segar, berdimensi 3D lembut, taktil, namun tetap jernih untuk membaca nominal harian).
+- **4 Pilar Visual Claymorphism GoFinance**:
+  1. **Inner highlight & inner shadow (efek 3D cembung)**: cahaya putih terang di tepi dalam atas-kiri dipadukan bayangan dalam lembut di kanan-bawah untuk tombol, kartu, dan emblem; sebaliknya field input & track progress dibuat cekung (*inset*) agar kontras interaksinya nyata.
+  2. **Gradasi warna halus (Cyan-Teal -> Emerald & Putih)**: transisi `#0D828A -> #0E7490 -> #047857` memberi dimensi segar tanpa norak, dengan setiap titik warna tetap memenuhi rasio kontras WCAG AA (`>= 4.59:1` dengan teks putih).
+  3. **Outer drop shadow senada**: bayangan luar lembut berwarna teal/ocean/emerald membuat tombol dan kartu tampak melayang bersih di atas latar putih-biru-mint.
+  4. **Border tipis semi-transparan & sudut membulat lembut**: `border` putih/tinted semi-transparan menjaga tepi tetap tajam dan modern (`rounded-2xl` tombol/input, `rounded-[24px]` kartu, `rounded-[28px]` modal).
 
 1. **Pemisahan Visual Dua Kantong Utama**:
-   - **Saldo Utama (Operasional)**: memakai aksen **Deep Navy (`#1E3A5F`)** pada permukaan putih bersih (`#FFFFFF`) agar terasa operasional dan fleksibel.
-   - **Tabungan (Brankas Aman / Terkunci)**: memakai palet **Forest Emerald (`#047857` / `#065F46`)** dengan permukaan lembut `#ECFDF5` untuk menegaskan konsep *"saldo ya saldo, nabung ya nabung"* secara instan bahkan sebelum membaca angka.
+   - **Saldo Utama (Operasional)**: permukaan gradasi putih-ke-biru langit (`#FFFFFF -> #F0F9FF -> #E0F2FE`) dengan teks Ocean Ink `#082F49` dan tombol primer gradasi Biru-Teal-Hijau.
+   - **Tabungan (Brankas Aman / Terkunci)**: permukaan gradasi putih-ke-mint emerald (`#FFFFFF -> #ECFDF5 -> #D1FAE5`) dengan teks Emerald `#065F46` untuk menegaskan konsep *"saldo ya saldo, nabung ya nabung"*.
 2. **Angka Uang Mudah Dipindai**:
    - Seluruh angka Rupiah memakai `font-variant-numeric: tabular-nums` agar digit sejajar vertikal di kartu, timeline, dan daftar riwayat.
    - Jangan gunakan karakter em dash pada teks UI; gunakan koma, titik, titik dua, atau tanda kurung.
 3. **Aksesibilitas & Interaksi Nyaman (WCAG AA + Sentuh)**:
-   - Rasio kontras teks normal minimal `4.5:1`, teks besar (`>= 18px`) dan batas input/fokus minimal `3:1`.
+   - Rasio kontras teks normal minimal `4.5:1` pada seluruh area gradasi, teks besar (`>= 18px`) dan batas input/fokus minimal `3:1`.
    - Ukuran *tap target* tombol dan kontrol interaktif minimal `44px x 44px` dengan jarak antar tombol memadai (`>= 8px`).
    - Setiap elemen interaktif aktif memakai `cursor: pointer`, ring fokus `:focus-visible` yang jelas, serta navigasi keyboard (`Tab`, `Enter`/`Space`, `Escape` untuk menutup modal).
-   - Hindari dekorasi kosong (tanpa emoji pada teks UI, tanpa glow berlebihan, tanpa kartu bersarang berulang-ulang). Ikon menggunakan paket **Boxicons (`react-icons/bi`)** secara konsisten.
+   - Ikon menggunakan paket **Boxicons (`react-icons/bi`)** secara konsisten tanpa emoji dekoratif.
 
 ---
 
 ## 2. Design Tokens (Tailwind CSS)
 
-### 2.1 Palet Warna (Terverifikasi Kontras WCAG AA)
+### 2.1 Palet Warna & Gradasi (Terverifikasi Kontras WCAG AA)
 
-| Token | Hex | Peruntukan | Rasio Kontras Teruji |
+| Token | Nilai | Peruntukan | Rasio Kontras Teruji |
 |---|---|---|---|
-| `bg-canvas` | `#F8FAFC` | Latar halaman utama (light theme) | Dasar `#0F172A` -> `17.06:1` |
-| `bg-surface` | `#FFFFFF` | Latar kartu, modal, input | Dasar `#0F172A` -> `17.85:1` |
-| `text-primary` | `#0F172A` | Judul, nominal utama, label penting | `17.85:1` di atas `#FFFFFF` |
-| `text-secondary` | `#475569` | Subjudul, metadata waktu, deskripsi | `7.58:1` di atas `#FFFFFF` |
-| `text-muted` | `#64748B` | Caption sekunder, placeholder terukur | `4.76:1` di atas `#FFFFFF` |
-| `border-subtle` | `#E2E8F0` | Pemisah antar kartu/baris non-interaktif | Dipakai bersama kontras surface |
-| `border-control` | `#64748B` | Border input & kontrol interaktif (3:1+) | `4.76:1` di atas `#FFFFFF` |
-| `brand-primary` | `#1E3A5F` | Tombol primer, aksen Saldo Utama, active nav | Teks `#FFFFFF` -> `11.50:1` |
-| `brand-primary-hover` | `#172D4A` | Status hover tombol primer | Teks `#FFFFFF` -> `13.90:1` |
-| `brand-soft` | `#EFF6FF` | Latar badge info / highlight Saldo Utama | Teks `#1E3A5F` -> `10.57:1` |
-| `savings-accent` | `#047857` | Tombol/ikon Tabungan, status Nabung/Sukses | Teks `#FFFFFF` -> `5.48:1` |
-| `savings-text` | `#065F46` | Teks utama di dalam kartu Tabungan | `7.29:1` di atas `#ECFDF5` |
-| `savings-soft` | `#ECFDF5` | Latar kartu Tabungan & badge sukses | Kontras jelas dari `#FFFFFF` |
-| `warning-text` | `#92400E` | Badge status `Jatah Menipis` / `Berjalan` | `6.37:1` di atas `#FEF3C7` |
-| `warning-soft` | `#FEF3C7` | Latar alert/badge peringatan | Pasangan `#92400E` |
-| `danger-primary` | `#B91C1C` | Tombol hapus, teks error input | `6.47:1` di atas `#FFFFFF` |
-| `danger-text` | `#991B1B` | Teks banner error / alert bahaya | `7.60:1` di atas `#FEF2F2` |
-| `danger-soft` | `#FEF2F2` | Latar banner error | Pasangan `#991B1B` |
+| `body-canvas` | `linear-gradient(155deg, #F0F9FF, #FFFFFF, #ECFDF5)` | Latar halaman utama cerah biru-putih-hijau | Teks `#082F49` -> `13.02:1` – `13.88:1` |
+| `bg-surface` | `#FFFFFF` (tint `#F0FDFA`) | Permukaan kartu, modal, input | Teks `#082F49` -> `13.88:1` |
+| `text-primary` | `#082F49` | Judul, nominal utama, label penting | `>= 12.10:1` pada semua surface terang |
+| `text-secondary` | `#33546A` | Subjudul, metadata waktu, deskripsi | `8.02:1` di `#FFFFFF`, `6.99:1` di `#E0F2FE` |
+| `border-control` | `#4E7B96` | Border input & tombol outline | `4.57:1` di `#FFFFFF` (lolos 3:1 & 4.5:1) |
+| `brand-gradient` | `#0369A1 -> #0E7490 -> #047857` | Tombol primer, active nav, progress bar | Teks `#FFFFFF` -> `5.36:1` – `5.93:1` |
+| `savings-gradient` | `#047857 -> #0F766E` | Aksi Nabung / Tabungan | Teks `#FFFFFF` -> `5.47:1` – `5.48:1` |
+| `savings-surface` | `#FFFFFF -> #ECFDF5 -> #D1FAE5` | Kartu Tabungan terpisah | Teks `#065F46` -> `6.78:1` – `7.68:1` |
+| `warning-soft` | `#FEF3C7` | Alert peringatan / status jatah menipis | Teks `#92400E` -> `6.37:1` |
+| `danger-gradient` | `#DC2626 -> #B91C1C` | Tombol hapus & aksi destruktif | Teks `#FFFFFF` -> `4.83:1` – `6.47:1` |
 
 ### 2.2 Tipografi & Skala Ukuran
 
@@ -175,8 +174,13 @@ Dialog responsif (tampil sebagai modal terpusat di tablet/desktop dan sheet nyam
 
 ### 3.9 `EmptyState` & `ConfirmDialog`
 
-- **`EmptyState`** (`icon`, `title`, `description`, `action`): tampilan kosong yang informatif untuk kondisi belum ambil jatah, belum ada transaksi, atau riwayat masih kosong.
-- **`ConfirmDialog`** (`open`, `onClose`, `onConfirm`, `title`, `message`, `confirmLabel`, `variant`, `loading`): dialog konfirmasi terstandar untuk hapus item timeline atau aksi **Selesai Hari Ini**.
+- **`EmptyState`** (`icon`, `title`, `description`, `size`, `action`): tampilan kosong yang informatif untuk kondisi belum ambil jatah, belum ada transaksi, atau riwayat masih kosong.
+- **`ConfirmDialog`** (`open`, `onClose`, `onConfirm`, `title`, `message`, `size`, `confirmLabel`, `variant`, `loading`): dialog konfirmasi terstandar untuk hapus item timeline atau aksi **Selesai Hari Ini**.
+
+### 3.10 `Avatar` & `ProfileChip` (`src/components/ui/Avatar.tsx`, `src/components/ui/ProfileChip.tsx`)
+
+- **`Avatar`**: menampilkan foto profil (`src` dengan `alt` dan dimensi eksplisit) atau inisial nama otomatis dalam bingkai Claymorphism 3D (`name`, `src?`, `size: 'sm' | 'md' | 'lg'`, `variant: 'brand' | 'savings' | 'soft'`).
+- **`ProfileChip`**: kartu/tombol profil ringkas yang menggabungkan `Avatar`, nama tampilan, dan subjudul (`email` atau zona waktu) dengan dukungan `size: 'sm' | 'md' | 'lg'` dan `onClick` untuk menuju halaman `/profil`.
 
 ---
 
@@ -184,12 +188,13 @@ Dialog responsif (tampil sebagai modal terpusat di tablet/desktop dan sheet nyam
 
 Agar seluruh komponen bisa dicek langsung di browser sebelum dan sesudah dirakit menjadi halaman produk, frontend menyediakan route **`/design-system`** (tersedia tanpa login untuk mempermudah inspeksi developer):
 
-1. **Header Ringkas**: logo GoFinance + badge `DESIGN SYSTEM V1.0` + kotak pencarian cepat `Cari komponen...` (`Ctrl+K` / ketik langsung) dan tautan kembali ke aplikasi.
+1. **Header Ringkas**: logo GoFinance + badge `CLAY DESIGN SYSTEM V1.0` + kotak pencarian cepat `Cari komponen...` (`Ctrl+K` / ketik langsung) dan tautan kembali ke aplikasi.
 2. **Sidebar Kategori**: daftar seluruh komponen dikelompokkan rapi:
-   - *UI Primitives*: `Button`, `Input`, `NominalInput`, `Card`, `Modal`, `Badge`, `Alert`, `ProgressBar`, `EmptyState`, `ConfirmDialog`.
+   - *UI Primitives*: `Button`, `Input`, `NominalInput`, `Card`, `Modal`, `ConfirmDialog`, `Badge`, `Alert`, `ProgressBar`, `EmptyState`, `Avatar`, `ProfileChip`.
    - *Domain Preview* *(mode mock props statis)*: `SaldoCard`, `TabunganCard`, `AllowancePanel`, `TimelineList`, `HistorySummaryCard`.
-   Setiap item sidebar menampilkan jumlah varian (`3 var`, `5 var`, dst.) yang dimilikinya.
+   Setiap item sidebar menampilkan jumlah varian (`3 var`, `6 var`, dst.) yang dimilikinya.
 3. **Area Konten Utama**:
-   - **Live Interactive Preview**: mencoba klik tombol, mengetik di `NominalInput` dengan preset, membuka `Modal`, mengganti state `AllowancePanel` (`NONE` / `OPEN` / `CLOSED_MANUAL`).
+   - **Live Interactive Preview + Pemilih Ukuran (`sm` / `md` / `lg`)**: setiap komponen memiliki tombol pengubah ukuran yang langsung memengaruhi preview komponen.
+   - **Blok Kode Penggunaan (TSX)** dengan tombol **`Salin Kode`** yang menyesuaikan ukuran & prop aktif.
    - **Tabel Props Terstruktur**: kolom `Prop`, `Type`, `Default`, dan `Description` yang otomatis selaras dengan spesifikasi komponen.
    - **Navigasi Bawah**: kartu **Sebelumnya** & **Selanjutnya** untuk berpindah antar komponen secara berurutan.

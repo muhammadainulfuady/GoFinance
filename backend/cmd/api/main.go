@@ -138,6 +138,7 @@ func newRouter(db *sql.DB, cfg *config.Config) (*httprouter.Router, *service.Clo
 	sessionService := service.NewSessionService(db, walletRepo, sessionRepo, txRepo, cfg.DefaultTimezone)
 	closeService := service.NewCloseService(db, walletRepo, sessionRepo, cfg.DefaultTimezone)
 	dashboardService := service.NewDashboardService(db, userRepo, walletRepo, sessionRepo, txRepo, closeService, cfg.DefaultTimezone)
+	profileService := service.NewProfileService(userRepo, "uploads/avatars")
 
 	healthHandler := handler.NewHealthHandler(db)
 	authHandler := handler.NewAuthHandler(authService)
@@ -145,6 +146,7 @@ func newRouter(db *sql.DB, cfg *config.Config) (*httprouter.Router, *service.Clo
 	sessionHandler := handler.NewSessionHandler(sessionService)
 	dashboardHandler := handler.NewDashboardHandler(dashboardService)
 	historyHandler := handler.NewHistoryHandler(dashboardService)
+	profileHandler := handler.NewProfileHandler(profileService)
 	requireAuth := middleware.RequireAuth(authService)
 
 	router.GET("/api/v1/health", healthHandler.Check)
@@ -166,6 +168,13 @@ func newRouter(db *sql.DB, cfg *config.Config) (*httprouter.Router, *service.Clo
 
 	router.GET("/api/v1/history", requireAuth(historyHandler.List))
 	router.GET("/api/v1/history/:date", requireAuth(historyHandler.Detail))
+
+	router.GET("/api/v1/profile", requireAuth(profileHandler.Get))
+	router.PUT("/api/v1/profile", requireAuth(profileHandler.Update))
+	router.PUT("/api/v1/profile/password", requireAuth(profileHandler.ChangePassword))
+	router.POST("/api/v1/profile/avatar", requireAuth(profileHandler.UploadAvatar))
+	router.DELETE("/api/v1/profile/avatar", requireAuth(profileHandler.DeleteAvatar))
+	router.GET("/uploads/avatars/*filepath", profileHandler.ServeAvatar)
 
 	return router, closeService
 }

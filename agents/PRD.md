@@ -81,6 +81,13 @@ Di dalam sesi Jatah Hari Ini, pengguna dapat mencatat:
 - **Timeline Hari Ini**: menampilkan urutan kronologis aktivitas hari ini lengkap dengan jam (`HH:mm` sesuai zona waktu aktif).
 - **Riwayat Harian & Halaman Detail per Tanggal**: halaman riwayat menampilkan daftar rekap ringkas per tanggal (contoh: `25 Des 2026` — total jatah diambil, total pengeluaran, total masuk tabungan, serta status tutup hari `Manual` atau `Auto 00:00`). Setiap tanggal memiliki tombol/opsi **Detail** untuk membuka halaman rincian khusus hari tersebut secara lengkap (timeline ambil jatah, daftar transaksi, dan rincian masuk tabungan), sehingga daftar riwayat utama tetap ringkas.
 
+### FR-07: Manajemen Profil Pengguna (`/profil`)
+
+- **Edit Nama & Email**: pengguna dapat mengubah nama tampilan maupun alamat email akun (validasi email unik agar tidak bentrok dengan pengguna lain).
+- **Ganti Password**: pengguna dapat mengganti password dengan wajib memasukkan **password lama** untuk verifikasi `bcrypt`, serta password baru minimal 6 karakter.
+- **Upload & Hapus Foto Profil**: pengguna dapat mengunggah/mengganti foto profil (`JPEG`, `PNG`, atau `WebP`, maksimal `2 MB`) atau menghapus foto untuk kembali ke avatar inisial otomatis.
+- Perubahan profil langsung tersinkron ke header aplikasi (`AppShell` / `ProfileChip`) tanpa perlu logout.
+
 ---
 
 ## 4. Skenario Uji Utama (Reference Case)

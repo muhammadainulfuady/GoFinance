@@ -317,3 +317,28 @@ Acuan dokumen:
   8. `GET /dashboard`, `GET /history`, dan `GET /history/:date` -> `200 OK`
 
 **Done**: File `openapi.json` dan `gofinance.postman_collection.json` valid JSON, sukses di-import ke Bruno, dan seluruh skenario API lolos uji langsung ke server Go + MySQL lokal.
+
+---
+
+## Phase B17 — Manajemen Profil Pengguna (Foto Avatar, Edit Nama/Email, Ganti Password)
+**Fokus Belajar**: Migrasi skema tambahan (`000002`), parsing `multipart/form-data` di Go `net/http`, deteksi MIME magic bytes (`http.DetectContentType`), manajemen file lokal aman, dan verifikasi `bcrypt` password lama.
+
+**Target File**:
+- `backend/migrations/000002_add_user_avatar.up.sql`, `backend/migrations/000002_add_user_avatar.down.sql`
+- `backend/internal/model/auth.go` *(tambah `avatar_url`, `UpdateProfileRequest`, `ChangePasswordRequest`, `ProfileDTO`)*
+- `backend/internal/repository/user_repo.go` *(tambah `UpdateProfile`, `UpdatePassword`, `UpdateAvatar`)*
+- `backend/internal/service/profile_service.go`, `backend/internal/service/profile_service_test.go`
+- `backend/internal/handler/profile_handler.go`, `backend/internal/handler/profile_handler_test.go`
+- `backend/cmd/api/main.go` *(route `/api/v1/profile*` dan static serve `/uploads/avatars/*filepath`)*
+- `backend/docs/openapi.json`, `backend/docs/gofinance.postman_collection.json`
+
+**Checklist**:
+- [x] Tambah migrasi `000002_add_user_avatar` (`ALTER TABLE users ADD COLUMN avatar_url VARCHAR(255) NULL AFTER password`) dan jalankan `go run ./cmd/migrate up`.
+- [x] Sertakan `avatar_url` pada response `register`, `login`, dan `GET /api/v1/profile`.
+- [x] Implementasi `PUT /api/v1/profile` (ubah `name` & `email`, validasi unik `409 EMAIL_ALREADY_EXISTS`).
+- [x] Implementasi `PUT /api/v1/profile/password` (wajib verifikasi `current_password` dengan `bcrypt` -> `422 INVALID_CURRENT_PASSWORD` bila salah, hash `new_password`).
+- [x] Implementasi `POST /api/v1/profile/avatar` (maks `2 MB` -> `413 FILE_TOO_LARGE`, cek MIME `JPEG`/`PNG`/`WebP` -> `422 INVALID_FILE_TYPE`, simpan ke `backend/uploads/avatars/`, hapus foto lama) dan `DELETE /api/v1/profile/avatar`.
+- [x] Sajikan `GET /uploads/avatars/*filepath` secara aman dan perbarui `openapi.json` serta `gofinance.postman_collection.json`.
+- [x] Tulis unit & service test lengkap (`profile_service_test.go`, `profile_handler_test.go`) lalu jalankan `go vet ./...`, `go test -count=1 ./...`, dan `go build ./...`.
+
+**Done**: Seluruh fitur profil (lihat, edit nama/email, ganti password, upload/hapus avatar) lulus unit test dan siap dipakai di frontend `/profil`.

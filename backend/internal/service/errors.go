@@ -8,6 +8,9 @@ import (
 var (
 	ErrEmailAlreadyExists      = errors.New("email already exists")
 	ErrInvalidCredentials      = errors.New("invalid email or password")
+	ErrInvalidCurrentPassword  = errors.New("current password is incorrect")
+	ErrInvalidFileType         = errors.New("unsupported file type")
+	ErrFileTooLarge            = errors.New("file size exceeds maximum limit")
 	ErrUnauthorized            = errors.New("unauthorized")
 	ErrWalletNotFound          = errors.New("wallet not found")
 	ErrNotFound                = errors.New("record not found")

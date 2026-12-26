@@ -69,11 +69,14 @@ Seluruh response API (sukses maupun error) **selalu** mengembalikan tepat 4 key 
 | `401` | `UNAUTHORIZED` | `null` | Token JWT tidak ada, rusak, atau sudah kedaluwarsa |
 | `401` | `INVALID_CREDENTIALS` | `null` | Email atau password salah saat login |
 | `404` | `NOT_FOUND` | `null` | Item `:id` atau riwayat `:date` tidak ada / bukan milik user login |
-| `409` | `EMAIL_ALREADY_EXISTS` | `null` | Email sudah terdaftar saat register |
+| `409` | `EMAIL_ALREADY_EXISTS` | `null` | Email sudah terdaftar saat register atau saat edit profil |
 | `409` | `NO_ACTIVE_SESSION` | `null` | Mencatat transaksi atau menutup hari sebelum mengambil jatah hari ini |
 | `409` | `ALLOWANCE_ALREADY_TAKEN` | `null` | Mencoba mengambil jatah lagi via `POST` saat jatah hari ini sudah diambil (gunakan `PUT` untuk **Sesuaikan Jatah**) |
 | `409` | `SESSION_ALREADY_CLOSED` | `null` | Mencoba ambil jatah, sesuaikan jatah, catat, edit, atau hapus pada hari yang sudah selesai (`CLOSED_MANUAL` / `CLOSED_AUTO`) |
+| `413` | `FILE_TOO_LARGE` | `{ error_code, details }` | Ukuran file foto profil melebihi batas maksimal (`2 MB`) |
 | `422` | `VALIDATION_ERROR` | `{ error_code, details }` | Input gagal validasi (`validator/v10`), rincian per field ada di `details` |
+| `422` | `INVALID_CURRENT_PASSWORD` | `{ error_code, details }` | Password lama tidak cocok saat mengganti password di profil |
+| `422` | `INVALID_FILE_TYPE` | `{ error_code, details }` | Format file unggahan bukan gambar yang diizinkan (`image/jpeg`, `image/png`, `image/webp`) |
 | `422` | `INSUFFICIENT_MAIN_BALANCE` | `{ error_code, details }` | Nominal ambil jatah atau kurangi saldo melebihi `main_balance` |
 | `422` | `INSUFFICIENT_ALLOWANCE` | `{ error_code, details }` | Nominal transaksi (atau kenaikan edit) melebihi `remaining_allowance` |
 | `422` | `ALLOWANCE_BELOW_SPENT` | `{ error_code, details }` | Edit turun / hapus jatah membuat total jatah lebih kecil dari total transaksi yang sudah tercatat |
@@ -123,6 +126,7 @@ Mendaftarkan akun baru sekaligus menginisialisasi dompet awal (`main_balance = 0
       "id_users": 1,
       "name": "Budi Santoso",
       "email": "budi@example.com",
+      "avatar_url": null,
       "timezone": "Asia/Jakarta",
       "created_at": "2026-12-25T03:00:00Z"
     }
@@ -183,6 +187,7 @@ Memverifikasi kredensial dan menerbitkan token JWT `HS256`.
       "id_users": 1,
       "name": "Budi Santoso",
       "email": "budi@example.com",
+      "avatar_url": null,
       "timezone": "Asia/Jakarta"
     }
   }
@@ -750,3 +755,124 @@ Menampilkan rincian lengkap satu tanggal (`YYYY-MM-DD`, contoh: `/api/v1/history
 }
 ```
 *(Kemungkinan error: `400 INVALID_DATE_FORMAT`, `404 NOT_FOUND`)*
+
+---
+
+## 6. Profil Pengguna *(JWT Wajib)*
+
+### `GET /api/v1/profile`
+Mengambil detail profil pengguna yang sedang login.
+
+**Response `200 OK`**:
+```json
+{
+  "code": 200,
+  "status": "OK",
+  "message": "Berhasil memuat profil pengguna.",
+  "data": {
+    "id_users": 1,
+    "name": "Budi Santoso",
+    "email": "budi@example.com",
+    "avatar_url": "/uploads/avatars/u1_1735123456.webp",
+    "timezone": "Asia/Jakarta",
+    "created_at": "2026-12-25T03:00:00Z",
+    "updated_at": "2026-12-26T06:20:00Z"
+  }
+}
+```
+
+---
+
+### `PUT /api/v1/profile`
+Memperbarui nama dan alamat email pengguna.
+
+**Request Body**:
+```json
+{
+  "name": "Budi Santoso Pratama",
+  "email": "budi.baru@example.com"
+}
+```
+
+**Response `200 OK`**:
+```json
+{
+  "code": 200,
+  "status": "OK",
+  "message": "Profil berhasil diperbarui.",
+  "data": {
+    "id_users": 1,
+    "name": "Budi Santoso Pratama",
+    "email": "budi.baru@example.com",
+    "avatar_url": "/uploads/avatars/u1_1735123456.webp",
+    "timezone": "Asia/Jakarta",
+    "created_at": "2026-12-25T03:00:00Z",
+    "updated_at": "2026-12-26T06:25:00Z"
+  }
+}
+```
+*(Kemungkinan error: `409 EMAIL_ALREADY_EXISTS`, `422 VALIDATION_ERROR`)*
+
+---
+
+### `PUT /api/v1/profile/password`
+Mengganti password akun dengan wajib memverifikasi password lama (`bcrypt`).
+
+**Request Body**:
+```json
+{
+  "current_password": "password123",
+  "new_password": "passwordBaru456"
+}
+```
+
+**Response `200 OK`**:
+```json
+{
+  "code": 200,
+  "status": "OK",
+  "message": "Password berhasil diperbarui.",
+  "data": null
+}
+```
+*(Kemungkinan error: `422 INVALID_CURRENT_PASSWORD`, `422 VALIDATION_ERROR`)*
+
+---
+
+### `POST /api/v1/profile/avatar`
+Mengunggah atau mengganti foto profil pengguna (`multipart/form-data`, field `avatar`, format `JPEG`/`PNG`/`WebP`, maksimal `2 MB`). Foto lama otomatis dihapus dari penyimpanan lokal.
+
+**Response `200 OK`**:
+```json
+{
+  "code": 200,
+  "status": "OK",
+  "message": "Foto profil berhasil diperbarui.",
+  "data": {
+    "avatar_url": "/uploads/avatars/u1_1735123456.webp"
+  }
+}
+```
+*(Kemungkinan error: `400 INVALID_JSON`, `413 FILE_TOO_LARGE`, `422 INVALID_FILE_TYPE`)*
+
+---
+
+### `DELETE /api/v1/profile/avatar`
+Menghapus foto profil pengguna sehingga kembali menampilkan avatar inisial.
+
+**Response `200 OK`**:
+```json
+{
+  "code": 200,
+  "status": "OK",
+  "message": "Foto profil berhasil dihapus.",
+  "data": {
+    "avatar_url": null
+  }
+}
+```
+
+---
+
+### `GET /uploads/avatars/:filename` *(Statis)*
+Menyajikan file gambar foto profil yang tersimpan di direktori lokal `backend/uploads/avatars/`.

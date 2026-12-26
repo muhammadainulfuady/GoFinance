@@ -10,6 +10,7 @@
 
 # Go binaries, build artifacts & test coverage
 backend/bin/
+backend/uploads/
 *.exe
 *.exe~
 *.dll

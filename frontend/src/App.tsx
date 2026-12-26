@@ -1,59 +1,117 @@
-import { BrowserRouter, Route, Routes } from 'react-router-dom'
-import { BiCalendar, BiCheckShield, BiWallet } from 'react-icons/bi'
+import type { ReactNode } from 'react'
+import { BrowserRouter, Link, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
+import { resolveAssetUrl } from './api/client'
+import { AppShell } from './components/layout/AppShell'
+import { ProtectedRoute, PublicOnlyRoute } from './components/layout/ProtectedRoute'
+import { Card } from './components/ui'
+import { AuthProvider } from './context/AuthContext'
+import { useAuth } from './hooks/useAuth'
+import { DesignSystemPage } from './pages/DesignSystemPage'
+import { LoginPage } from './pages/LoginPage'
+import { RegisterPage } from './pages/RegisterPage'
+import { getClientTimezone } from './utils/timezone'
 
-function SetupPreviewPage() {
+function AuthenticatedShellLayout({ children }: { children: ReactNode }) {
+  const { user, logout } = useAuth()
+  const location = useLocation()
+  const navigate = useNavigate()
+
   return (
-    <main className="min-h-dvh bg-canvas px-4 py-8 text-ink sm:px-6">
-      <div className="mx-auto max-w-2xl space-y-6">
-        <header className="space-y-2">
-          <p className="text-xs font-semibold uppercase tracking-wide text-brand">
-            GoFinance Frontend Setup
-          </p>
-          <h1 className="text-2xl font-bold text-ink">
-            Fondasi Vite, Tailwind CSS, Router, dan Boxicons Aktif
-          </h1>
-          <p className="text-sm text-ink-secondary">
-            Konfigurasi Phase F01 siap melanjutkan ke definisi tipe data, API client, dan katalog UI Primitives.
-          </p>
-        </header>
+    <AppShell
+      userName={user?.name ?? 'Pengguna'}
+      userEmail={user?.email}
+      avatarUrl={resolveAssetUrl(user?.avatar_url)}
+      activeTimezone={user?.timezone || getClientTimezone()}
+      currentPath={location.pathname}
+      onNavigate={(path) => navigate(path)}
+      onLogout={logout}
+    >
+      {children}
+    </AppShell>
+  )
+}
 
-        <section className="grid gap-4 sm:grid-cols-2">
-          <div className="rounded-xl border border-border-subtle bg-surface p-5">
-            <div className="flex items-center gap-2 text-brand">
-              <BiWallet className="h-5 w-5" aria-hidden="true" />
-              <h2 className="text-base font-semibold text-ink">Saldo Utama</h2>
-            </div>
-            <p className="mt-2 text-sm text-ink-secondary">
-              Token visual operasional menggunakan aksen Navy (#1E3A5F) di permukaan putih bersih.
-            </p>
-          </div>
+function AuthenticatedPlaceholderPage({ title }: { title: string }) {
+  const { user } = useAuth()
 
-          <div className="rounded-xl border border-savings/25 bg-savings-soft p-5">
-            <div className="flex items-center gap-2 text-savings-text">
-              <BiCheckShield className="h-5 w-5" aria-hidden="true" />
-              <h2 className="text-base font-semibold text-savings-text">Tabungan Terkunci</h2>
-            </div>
-            <p className="mt-2 text-sm text-savings-text">
-              Token visual brankas menggunakan palet Forest Emerald terpisah dari Saldo Utama.
-            </p>
-          </div>
-        </section>
-
-        <footer className="flex items-center gap-2 text-xs text-ink-secondary">
-          <BiCalendar className="h-4 w-4 text-brand" aria-hidden="true" />
-          <span>Router dan ikon react-icons/bi terverifikasi siap pakai.</span>
-        </footer>
-      </div>
-    </main>
+  return (
+    <AuthenticatedShellLayout>
+      <Card variant="default" size="lg" className="space-y-3">
+        <h1 className="text-xl font-extrabold text-ink">{title}</h1>
+        <p className="text-sm text-ink-secondary">
+          Layout AppShell SemiMobile sudah aktif untuk <strong>{user?.name}</strong> ({user?.email}).
+          Konten lengkap halaman ini akan dibangun pada fase berikutnya (F08 sampai F13).
+        </p>
+        <div className="pt-1">
+          <Link
+            to="/design-system"
+            className="clay-btn-secondary inline-flex min-h-11 items-center rounded-2xl px-4 py-2 text-sm font-bold text-ink"
+          >
+            Buka Katalog /design-system
+          </Link>
+        </div>
+      </Card>
+    </AuthenticatedShellLayout>
   )
 }
 
 export function App() {
   return (
     <BrowserRouter>
-      <Routes>
-        <Route path="*" element={<SetupPreviewPage />} />
-      </Routes>
+      <AuthProvider>
+        <Routes>
+          <Route path="/design-system" element={<DesignSystemPage />} />
+          <Route
+            path="/login"
+            element={
+              <PublicOnlyRoute>
+                <LoginPage />
+              </PublicOnlyRoute>
+            }
+          />
+          <Route
+            path="/register"
+            element={
+              <PublicOnlyRoute>
+                <RegisterPage />
+              </PublicOnlyRoute>
+            }
+          />
+          <Route
+            path="/"
+            element={
+              <ProtectedRoute>
+                <AuthenticatedPlaceholderPage title="Beranda Hari Ini (Coming soon - Phase F08-F11)" />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/riwayat"
+            element={
+              <ProtectedRoute>
+                <AuthenticatedPlaceholderPage title="Riwayat Harian (Coming soon - Phase F12)" />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/riwayat/:date"
+            element={
+              <ProtectedRoute>
+                <AuthenticatedPlaceholderPage title="Detail Riwayat (Coming soon - Phase F12)" />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/profil"
+            element={
+              <ProtectedRoute>
+                <AuthenticatedPlaceholderPage title="Pengaturan Profil (Coming soon - Phase F13)" />
+              </ProtectedRoute>
+            }
+          />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </AuthProvider>
     </BrowserRouter>
   )
 }

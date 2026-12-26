@@ -353,6 +353,101 @@
           "404": { "description": "Riwayat tanggal tidak ditemukan", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/EnvelopeError" } } } }
         }
       }
+    },
+    "/profile": {
+      "get": {
+        "tags": ["Profile"],
+        "summary": "Ambil data profil pengguna yang sedang login",
+        "security": [{ "BearerAuth": [] }],
+        "responses": {
+          "200": { "description": "Berhasil memuat profil pengguna", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/EnvelopeSuccess" } } } }
+        }
+      },
+      "put": {
+        "tags": ["Profile"],
+        "summary": "Perbarui nama dan email pengguna",
+        "security": [{ "BearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["name", "email"],
+                "properties": {
+                  "name": { "type": "string", "minLength": 2, "maxLength": 100, "example": "Budi Santoso Pratama" },
+                  "email": { "type": "string", "format": "email", "maxLength": 191, "example": "budi.baru@example.com" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Profil berhasil diperbarui", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/EnvelopeSuccess" } } } },
+          "409": { "description": "EMAIL_ALREADY_EXISTS", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/EnvelopeError" } } } },
+          "422": { "description": "VALIDATION_ERROR", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/EnvelopeError" } } } }
+        }
+      }
+    },
+    "/profile/password": {
+      "put": {
+        "tags": ["Profile"],
+        "summary": "Ganti password akun (wajib verifikasi password lama)",
+        "security": [{ "BearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["current_password", "new_password"],
+                "properties": {
+                  "current_password": { "type": "string", "example": "password123" },
+                  "new_password": { "type": "string", "minLength": 6, "maxLength": 72, "example": "passwordBaru456" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Password berhasil diperbarui", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/EnvelopeSuccess" } } } },
+          "422": { "description": "INVALID_CURRENT_PASSWORD atau VALIDATION_ERROR", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/EnvelopeError" } } } }
+        }
+      }
+    },
+    "/profile/avatar": {
+      "post": {
+        "tags": ["Profile"],
+        "summary": "Upload atau ganti foto profil (JPEG/PNG/WebP maks 2 MB)",
+        "security": [{ "BearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": ["avatar"],
+                "properties": {
+                  "avatar": { "type": "string", "format": "binary" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Foto profil berhasil diperbarui", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/EnvelopeSuccess" } } } },
+          "413": { "description": "FILE_TOO_LARGE (> 2 MB)", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/EnvelopeError" } } } },
+          "422": { "description": "INVALID_FILE_TYPE", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/EnvelopeError" } } } }
+        }
+      },
+      "delete": {
+        "tags": ["Profile"],
+        "summary": "Hapus foto profil kembali ke avatar inisial",
+        "security": [{ "BearerAuth": [] }],
+        "responses": {
+          "200": { "description": "Foto profil berhasil dihapus", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/EnvelopeSuccess" } } } }
+        }
+      }
     }
   }
 }

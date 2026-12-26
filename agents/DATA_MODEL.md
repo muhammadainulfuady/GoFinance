@@ -35,6 +35,7 @@ erDiagram
         varchar name
         varchar email UK
         varchar password
+        varchar avatar_url
         varchar timezone
         datetime created_at
         datetime updated_at
@@ -126,6 +127,7 @@ Menyimpan data akun pengguna untuk autentikasi JWT dan preferensi zona waktu ter
 | `name`          | `VARCHAR(100) NOT NULL`                       | Nama tampilan pengguna di dashboard dan profil.                                                                                         |
 | `email`         | `VARCHAR(191) NOT NULL UNIQUE`                | Kredensial login pengguna; dipaksa unik agar satu email hanya untuk satu akun.                                                          |
 | `password`      | `VARCHAR(255) NOT NULL`                       | Hash password menggunakan `bcrypt` (password asli tidak pernah disimpan).                                                               |
+| `avatar_url`    | `VARCHAR(255) NULL`                           | Path relatif foto profil unggahan pengguna (misal `/uploads/avatars/u1_1735123456.webp`); bernilai `NULL` jika memakai avatar inisial. *(Ditambahkan pada migrasi `000002_add_user_avatar`.)* |
 | `timezone`      | `VARCHAR(64) NOT NULL DEFAULT 'Asia/Jakarta'` | Zona waktu IANA terakhir yang terdeteksi dari perangkat pengguna (`X-Timezone`), dipakai background ticker saat mengecek batas `00:00`. |
 | `created_at`    | `DATETIME(3) NOT NULL`                        | Waktu akun pertama kali didaftarkan (UTC).                                                                                              |
 | `updated_at`    | `DATETIME(3) NOT NULL`                        | Waktu terakhir profil/timezone akun diperbarui (UTC).                                                                                   |

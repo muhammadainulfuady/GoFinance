@@ -1,0 +1,28 @@
+info:
+  name: Upload Avatar (Multipart)
+  type: http
+  seq: 4
+
+http:
+  method: POST
+  url: "{{baseUrl}}/profile/avatar"
+  headers:
+    - name: Authorization
+      value: Bearer {{token}}
+  body:
+    type: multipart-form
+    data:
+      - name: avatar
+        type: file
+        value:
+          - C:\Users\ASUS\Downloads\images.jpg
+          - C:\Users\ASUS\Downloads\bantuan-ukt-009.jpeg
+        contentType: multipart/mixed
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

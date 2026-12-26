@@ -8,7 +8,27 @@ export interface User {
   id_users: number
   name: string
   email: string
+  avatar_url: string | null
   timezone: string
+}
+
+export interface ProfileData extends User {
+  created_at: string
+  updated_at: string
+}
+
+export interface UpdateProfileRequest {
+  name: string
+  email: string
+}
+
+export interface ChangePasswordRequest {
+  current_password: string
+  new_password: string
+}
+
+export interface AvatarResponseData {
+  avatar_url: string | null
 }
 
 export interface RegisterRequest {

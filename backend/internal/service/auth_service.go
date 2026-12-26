@@ -169,10 +169,11 @@ func (s *AuthService) Login(ctx context.Context, req model.LoginRequest, rawTime
 		TokenType: "Bearer",
 		ExpiresAt: expiresAt,
 		User: model.AuthUserDTO{
-			IDUsers:  user.IDUsers,
-			Name:     user.Name,
-			Email:    user.Email,
-			Timezone: activeTZ,
+			IDUsers:   user.IDUsers,
+			Name:      user.Name,
+			Email:     user.Email,
+			AvatarURL: user.AvatarURL,
+			Timezone:  activeTZ,
 		},
 	}, nil
 }

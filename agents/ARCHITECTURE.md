@@ -58,6 +58,7 @@ GoFinance/
 │   │   ├── openapi.json             # Spesifikasi OpenAPI 3.0 (.json)
 │   │   └── gofinance.postman_collection.json  # Collection siap import ke Bruno / Postman
 │   ├── migrations/                  # File SQL up/down untuk golang-migrate
+│   ├── uploads/avatars/             # Penyimpanan lokal foto profil (diabaikan oleh .gitignore)
 │   ├── .env.example
 │   └── go.mod
 └── frontend/
@@ -69,10 +70,11 @@ GoFinance/
     │   │   ├── wallet/              # SaldoCard, TabunganCard, dan modal terkait
     │   │   ├── session/             # AllowancePanel, AllowanceModal, TransactionModal, TimelineList
     │   │   ├── history/             # HistorySummaryCard
+    │   │   ├── profile/             # AvatarUploadCard, ProfileFormCard, PasswordFormCard
     │   │   └── docs/                # Katalog metadata & tabel props untuk halaman /design-system
     │   ├── context/                 # AuthContext (token JWT & user state)
     │   ├── hooks/                   # Custom hooks pemisah logic API & state dari komponen UI
-    │   ├── pages/                   # LoginPage, RegisterPage, DashboardPage, HistoryPage, HistoryDetailPage, DesignSystemPage
+    │   ├── pages/                   # LoginPage, RegisterPage, DashboardPage, HistoryPage, HistoryDetailPage, ProfilePage, DesignSystemPage
     │   ├── types/                   # TypeScript interfaces & response types
     │   └── utils/                   # Format IDR (integer), deteksi timezone browser
     ├── package.json
@@ -150,6 +152,14 @@ Semua route selain `/api/v1/auth/*` dan `/api/v1/health` wajib melewati middlewa
 - `GET /api/v1/history` — Daftar ringkas arsip harian per tanggal
 - `GET /api/v1/history/:date` — Halaman **Detail** lengkap untuk tanggal tertentu (format `YYYY-MM-DD`)
 
+### Profil Pengguna
+- `GET /api/v1/profile` — Ambil data profil user login (`name`, `email`, `avatar_url`, `timezone`)
+- `PUT /api/v1/profile` — Perbarui `name` & `email` (cek duplikasi email)
+- `PUT /api/v1/profile/password` — Ganti password (wajib verifikasi password lama `bcrypt`)
+- `POST /api/v1/profile/avatar` — Upload/ganti foto profil lokal (`JPEG`/`PNG`/`WebP`, maks `2 MB`)
+- `DELETE /api/v1/profile/avatar` — Hapus foto profil kembali ke avatar inisial
+- `GET /uploads/avatars/:filename` — File statis foto profil pengguna
+
 ---
 
 ## 7. Arsitektur Frontend (React + TypeScript + Tailwind)
@@ -167,6 +177,7 @@ Semua route selain `/api/v1/auth/*` dan `/api/v1/health` wajib melewati middlewa
   - `/` — Beranda (*Hari Ini*)
   - `/riwayat` — Daftar ringkas arsip per tanggal
   - `/riwayat/:date` — Detail rinci satu hari tertentu
+  - `/profil` — Pengaturan profil (ganti foto, nama, email, dan password)
 
 ---
 

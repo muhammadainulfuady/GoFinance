@@ -13,6 +13,13 @@ Semua perubahan penting pada spesifikasi domain, API, dan implementasi **GoFinan
 
 ### Added
 - Error code baru `409 ALLOWANCE_ALREADY_TAKEN` ketika pengguna mencoba memanggil `POST /api/v1/sessions/today/allowance` lagi pada hari yang jatahnya sudah diambil.
+- **Fitur Manajemen Profil Pengguna (Spesifikasi & Roadmap)**:
+  - Penambahan kemampuan melihat & mengedit **Nama**, **Email**, **Password** (wajib verifikasi password lama), dan **Foto Profil** (`upload` / `hapus` avatar lokal di `backend/uploads/avatars/`, maks 2 MB, format `JPEG`/`PNG`/`WebP`).
+  - Migrasi database baru `000002_add_user_avatar` (kolom `users.avatar_url VARCHAR(255) NULL`).
+  - Endpoint baru: `GET /api/v1/profile`, `PUT /api/v1/profile`, `PUT /api/v1/profile/password`, `POST /api/v1/profile/avatar`, `DELETE /api/v1/profile/avatar`, serta penyajian berkas `GET /uploads/avatars/:filename`.
+  - Error code baru: `422 INVALID_CURRENT_PASSWORD`, `422 INVALID_FILE_TYPE`, dan `413 FILE_TOO_LARGE`.
+  - Komponen UI Primitives baru (`Avatar`, `ProfileChip`), hook `useProfile`, halaman `/profil`, serta fase baru **Phase B17** (`ROADMAP_BACKEND.md`) dan **Phase F13** (`ROADMAP_FRONTEND.md`).
+  - Dokumen yang diselaraskan: `agents/PRD.md`, `agents/DATA_MODEL.md`, `agents/API_CONTRACT.md`, `agents/ARCHITECTURE.md`, `agents/DESIGN_SYSTEM.md`, `agents/COMPONENT_ARCHITECTURE.md`, `agents/ROADMAP_BACKEND.md`, dan `agents/ROADMAP_FRONTEND.md`.
 
 ---
 
