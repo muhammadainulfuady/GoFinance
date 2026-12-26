@@ -1,5 +1,6 @@
 import { useEffect, useId } from 'react'
 import type { ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { BiX } from 'react-icons/bi'
 
 export type ModalSize = 'sm' | 'md' | 'lg'
@@ -57,7 +58,7 @@ export function Modal({
     return null
   }
 
-  return (
+  return createPortal(
     <div
       className="clay-backdrop-enter fixed inset-0 z-50 flex items-end justify-center bg-[#082f49]/40 p-0 sm:items-center sm:p-4"
       onClick={onClose}
@@ -103,6 +104,7 @@ export function Modal({
           </div>
         ) : null}
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }

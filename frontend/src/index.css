@@ -380,7 +380,7 @@
 }
 
 .clay-page-enter {
-  animation: clay-page-enter 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: clay-page-enter 220ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 .clay-backdrop-enter {
