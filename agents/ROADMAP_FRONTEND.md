@@ -9,6 +9,11 @@ Acuan dokumen:
 - [ROADMAP_BACKEND.md](file:///D:/PROJECT/GoFinance/agents/ROADMAP_BACKEND.md)
 
 ---
+tambahkan di awal adalah pembuatan components semua komponen yang akan kita gunakan itu secara lenkap
+misalnya ada component untuk card, modal, panel, timeline list, history summary card, dsb. nanti anda bisa menampilkan seperti punya teman saya ini bagus dia ada dokumentasinya 
+
+kita wajib memisahkan ui dan logic dalam artian itu  tidak ada hal yang saling bercampur antara ui dan logic, misalnya untuk modal itu ada component modalnya sendiri dan logicnya sendiri, begitu juga dengan card, panel, timeline list, history summary card, dsb. jadi kita harus membuat component yang reusable dan bisa digunakan di berbagai halaman.
+![](image.png)
 
 ## Phase F01 — Setup Vite (`react-ts`), Tailwind CSS, Router & Boxicons
 **Target File**:

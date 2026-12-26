@@ -27,7 +27,7 @@ request:
     - name: transactionId
       value: "1"
     - name: historyDate
-      value: 2026-12-25
+      value: 2026-12-26
 
 docs:
   content: Collection resmi GoFinance (siap di-import ke Bruno atau Postman). Jalankan Register -> Login agar {{token}} terisi otomatis.
