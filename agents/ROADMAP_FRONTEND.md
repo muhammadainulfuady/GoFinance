@@ -1,32 +1,30 @@
 # ROADMAP FRONTEND — GoFinance
 
-Peta kerja bertahap untuk **Frontend GoFinance** (**Vite + React + TypeScript + Tailwind CSS + `react-router-dom` + `react-icons/bi`**) dengan tampilan **SemiMobile Responsive** tanpa TanStack Query. Dipecah menjadi **12 fase fokus (`F01`–`F12`)** agar komponen, props, state, dan integrasi API rapi serta mudah ditinjau.
+Peta kerja bertahap untuk **Frontend GoFinance** (**Vite + React + TypeScript + Tailwind CSS + `react-router-dom` + `react-icons/bi`**) dengan tampilan **SemiMobile Responsive** tanpa TanStack Query. Dipecah menjadi **12 fase fokus (`F01`–`F12`)** yang memisahkan **UI Components (`components/`)** dan **Logic (`hooks/`)**, serta membangun katalog UI + halaman dokumentasi `/design-system` di fase awal sebelum merakit halaman produk.
 
 Acuan dokumen:
 - [PRD.md](file:///D:/PROJECT/GoFinance/agents/PRD.md)
 - [ARCHITECTURE.md](file:///D:/PROJECT/GoFinance/agents/ARCHITECTURE.md)
 - [DATA_MODEL.md](file:///D:/PROJECT/GoFinance/agents/DATA_MODEL.md)
+- [API_CONTRACT.md](file:///D:/PROJECT/GoFinance/agents/API_CONTRACT.md)
+- [DESIGN_SYSTEM.md](file:///D:/PROJECT/GoFinance/agents/DESIGN_SYSTEM.md)
+- [COMPONENT_ARCHITECTURE.md](file:///D:/PROJECT/GoFinance/agents/COMPONENT_ARCHITECTURE.md)
 - [ROADMAP_BACKEND.md](file:///D:/PROJECT/GoFinance/agents/ROADMAP_BACKEND.md)
 
 ---
-tambahkan di awal adalah pembuatan components semua komponen yang akan kita gunakan itu secara lenkap
-misalnya ada component untuk card, modal, panel, timeline list, history summary card, dsb. nanti anda bisa menampilkan seperti punya teman saya ini bagus dia ada dokumentasinya 
 
-kita wajib memisahkan ui dan logic dalam artian itu  tidak ada hal yang saling bercampur antara ui dan logic, misalnya untuk modal itu ada component modalnya sendiri dan logicnya sendiri, begitu juga dengan card, panel, timeline list, history summary card, dsb. jadi kita harus membuat component yang reusable dan bisa digunakan di berbagai halaman.
-![](image.png)
-
-## Phase F01 — Setup Vite (`react-ts`), Tailwind CSS, Router & Boxicons
+## Phase F01 — Setup Vite (`react-ts`), Tailwind CSS (`Design Tokens`), Router & Boxicons
 **Target File**:
 - `frontend/package.json`, `frontend/tsconfig.json`, `frontend/vite.config.ts`, `frontend/.env.example`
 - `frontend/src/index.css`, `frontend/src/App.tsx`
 
 **Checklist**:
 - [ ] Buat project Vite `react-ts` di `frontend/` dan install `tailwindcss`, `react-router-dom`, serta `react-icons`.
-- [ ] Siapkan `.env.example` (`VITE_API_BASE_URL=http://localhost:8080/api/v1`).
-- [ ] Konfigurasi Tailwind CSS dan font/warna dasar yang bersih untuk tampilan mobile & desktop.
+- [ ] Siapkan `.env.example` (`VITE_API_BASE_URL=http://localhost:8080/api/v1`) dan `.env`.
+- [ ] Terapkan design token warna, tipografi (`tabular-nums`), radius, cursor pointer base layer, dan fokus `:focus-visible` dari [DESIGN_SYSTEM.md](file:///D:/PROJECT/GoFinance/agents/DESIGN_SYSTEM.md) ke `index.css`.
 - [ ] Pastikan ikon dari `react-icons/bi` ter-render dengan benar.
 
-**Done**: `npm run dev` menyala tanpa error dan Tailwind + `react-icons/bi` berfungsi.
+**Done**: `npm run dev` menyala tanpa error, token visual aktif, dan `react-icons/bi` berfungsi.
 
 ---
 
@@ -36,7 +34,7 @@ kita wajib memisahkan ui dan logic dalam artian itu  tidak ada hal yang saling b
 - `frontend/src/utils/format.ts`, `frontend/src/utils/timezone.ts`
 
 **Checklist**:
-- [ ] Definisikan type response API standar 4 field (`ApiResponse<T>` berisi `code`, `status: 'OK' | 'error'`, `message`, `data: T | null`) dan seluruh entitas (`User`, `WalletSummary`, `DailySession`, `AllowanceEntry`, `DailyTransaction`, `HistorySummary`, `HistoryDetail`).
+- [ ] Definisikan type response API standar 4 field (`ApiResponse<T>` berisi `code`, `status: 'OK' | 'error'`, `message`, `data: T | null`) dan seluruh DTO (`User`, `WalletSummary`, `TodaySession`, `AllowanceEntry`, `DailyTransaction`, `HistorySummaryItem`, `HistoryDetailData`).
 - [ ] Buat `formatIDR(amount: number): string` berbasis `Intl.NumberFormat('id-ID')` untuk integer Rupiah (`Rp 980.000`).
 - [ ] Buat `getClientTimezone(): string` menggunakan `Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Jakarta'`.
 - [ ] Buat formatter tanggal (`25 Des 2026`) dan jam lokal (`10:30`) berdasarkan `active_timezone`.
@@ -53,145 +51,174 @@ kita wajib memisahkan ui dan logic dalam artian itu  tidak ada hal yang saling b
 
 **Checklist**:
 - [ ] Bangun `apiFetch<T>(path, options)` di `client.ts` yang otomatis menambahkan `Authorization: Bearer <token>` dan `X-Timezone: getClientTimezone()`.
-- [ ] Buat class `ApiError` yang membaca envelope `{ code, status, message, data }` (mengambil `data?.error_code` dan `data?.details` untuk mendeteksi `INSUFFICIENT_ALLOWANCE` beserta `remaining_allowance`).
+- [ ] Buat class `ApiError` yang membaca envelope `{ code, status, message, data }` (mengambil `data?.error_code` dan `data?.details` untuk mendeteksi `INSUFFICIENT_ALLOWANCE`, `INSUFFICIENT_MAIN_BALANCE`, `ALLOWANCE_BELOW_SPENT`, `VALIDATION_ERROR`, `409`).
 - [ ] Tangani status `401` secara terpusat (hapus token dan picu redirect ke `/login`).
-- [ ] Bungkus semua endpoint backend di `auth.ts` (`register`, `login`) dan `finance.ts` (`getDashboard`, `adjustWallet`, `getWalletMutations`, `getSavingsLedger`, `takeAllowance`, `updateAllowance`, `deleteAllowance`, `createTransaction`, `updateTransaction`, `deleteTransaction`, `closeToday`, `getHistory`, `getHistoryDetail`).
+- [ ] Bungkus semua endpoint backend di `auth.ts` (`register`, `login`) dan `finance.ts` (`getHealth`, `getDashboard`, `adjustWallet`, `getWalletMutations`, `getSavingsLedger`, `takeAllowance`, `updateAllowance`, `deleteAllowance`, `createTransaction`, `updateTransaction`, `deleteTransaction`, `closeToday`, `getHistory`, `getHistoryDetail`).
 
 **Done**: `getHealth()` dari frontend berhasil memanggil `GET /api/v1/health` backend dan membaca payload JSON 4 field.
 
 ---
 
-## Phase F04 — `AuthContext` & Route Guards
+## Phase F04 — Katalog UI Primitives Reusable (`src/components/ui/`)
+**Target File**:
+- `frontend/src/components/ui/Button.tsx`
+- `frontend/src/components/ui/Input.tsx`
+- `frontend/src/components/ui/NominalInput.tsx`
+- `frontend/src/components/ui/Card.tsx`
+- `frontend/src/components/ui/Modal.tsx`
+- `frontend/src/components/ui/Badge.tsx`
+- `frontend/src/components/ui/Alert.tsx`
+- `frontend/src/components/ui/ProgressBar.tsx`
+- `frontend/src/components/ui/EmptyState.tsx`
+- `frontend/src/components/ui/ConfirmDialog.tsx`
+- `frontend/src/components/ui/index.ts`
+
+**Checklist**:
+- [ ] Bangun seluruh komponen UI Primitives 100% presentational sesuai tabel props di [DESIGN_SYSTEM.md](file:///D:/PROJECT/GoFinance/agents/DESIGN_SYSTEM.md) (tanpa memanggil `src/api/*` atau bisnis logic).
+- [ ] Pastikan aksesibilitas terpenuhi: tap target minimal `44px`, label `<label htmlFor>` terhubung, modal bisa ditutup via `Escape`, kontras teks & border WCAG AA.
+- [ ] Pastikan `NominalInput` mendukung format integer IDR + tombol preset nominal cepat.
+
+**Done**: Seluruh komponen UI dasar lengkap, bertipe props ketat, dan siap dipakai ulang oleh komponen domain maupun halaman docs.
+
+---
+
+## Phase F05 — Halaman Dokumentasi Design System (`/design-system`)
+**Target File**:
+- `frontend/src/components/docs/ComponentCatalogData.ts`
+- `frontend/src/components/docs/PropsTable.tsx`
+- `frontend/src/pages/DesignSystemPage.tsx`
+
+**Checklist**:
+- [ ] Bangun `PropsTable` untuk merender tabel `Prop | Type | Default | Description` (gaya badge tipe data & default value yang bersih).
+- [ ] Bangun `DesignSystemPage` pada route `/design-system`:
+  - Header `DESIGN SYSTEM V1.0` + pencarian cepat `Cari komponen...`.
+  - Sidebar daftar kategori komponen (*UI Primitives* & *Preview Komponen Fitur*) beserta jumlah varian tiap komponen.
+  - Preview interaktif varian/ukuran setiap komponen + tabel props + navigasi **Sebelumnya / Selanjutnya** di bawah konten.
+- [ ] *(Saat komponen fitur `F07`–`F12` selesai dibuat, daftarkan juga preview mode statis/mock-nya ke halaman ini.)*
+
+**Done**: User dapat membuka `http://localhost:5173/design-system` dan meninjau langsung tampilan, varian, interaksi, serta dokumentasi props seluruh komponen.
+
+---
+
+## Phase F06 — `AuthContext`, Route Guards, `useAuthForm` & Halaman Auth
 **Target File**:
 - `frontend/src/context/AuthContext.tsx`
-- `frontend/src/components/ProtectedRoute.tsx`
+- `frontend/src/components/layout/ProtectedRoute.tsx`
+- `frontend/src/hooks/useAuthForm.ts`
+- `frontend/src/pages/RegisterPage.tsx`
+- `frontend/src/pages/LoginPage.tsx`
 - `frontend/src/App.tsx`
 
 **Checklist**:
 - [ ] Bangun `AuthContext` untuk menyimpan token JWT + profil ringkas user di state & `localStorage`, lengkap dengan helper `login` dan `logout`.
-- [ ] Bangun `ProtectedRoute` (arahkan ke `/login` jika belum login) dan `PublicOnlyRoute` (arahkan ke `/` jika sudah login).
-- [ ] Daftarkan seluruh route aplikasi (`/login`, `/register`, `/`, `/riwayat`, `/riwayat/:date`).
+- [ ] Bangun `ProtectedRoute` & `PublicOnlyRoute`, serta daftarkan seluruh route (`/design-system`, `/login`, `/register`, `/`, `/riwayat`, `/riwayat/:date`).
+- [ ] Pisahkan logic submit register/login + mapping `fieldErrors` ke custom hook `useAuthForm.ts`.
+- [ ] Bangun `RegisterPage` & `LoginPage` menggunakan UI Primitives (`Card`, `Input`, `Button`, `Alert`) dengan toggle show/hide password (`BiShow`/`BiHide`), nyaman di mobile maupun desktop.
 
-**Done**: Navigasi terproteksi bekerja dan sesi login bertahan saat browser di-refresh.
-
----
-
-## Phase F05 — Halaman Register (`/register`) & Login (`/login`)
-**Target File**:
-- `frontend/src/pages/RegisterPage.tsx`
-- `frontend/src/pages/LoginPage.tsx`
-
-**Checklist**:
-- [ ] Bangun `RegisterPage`: input `Nama`, `Email`, `Password`, validasi error per field, loading state tombol, dan setelah registrasi sukses tampilkan pesan singkat lalu arahkan ke `/login`.
-- [ ] Bangun `LoginPage`: input `Email`, `Password` dengan toggle show/hide (`BiShow`/`BiHide`), tampilkan pesan error API yang jelas, dan masuk ke `/` setelah login sukses.
-- [ ] Pastikan tampilan form nyaman di layar HP maupun terpusat rapi di layar desktop.
-
-**Done**: User baru bisa mendaftar, otomatis diarahkan ke `/login`, lalu login masuk ke halaman utama.
+**Done**: User baru bisa mendaftar, otomatis diarahkan ke `/login`, login masuk ke `/`, dan sesi bertahan saat refresh.
 
 ---
 
-## Phase F06 — Layout Shell SemiMobile Responsive (`AppShell`)
+## Phase F07 — Layout Shell SemiMobile Responsive (`AppShell`)
 **Target File**:
 - `frontend/src/components/layout/AppShell.tsx`
 
 **Checklist**:
-- [ ] Buat `AppShell` adaptif:
-  - Layar ponsel (`< 768px`): satu kolom penuh, header ringkas (logo GoFinance, nama user, badge zona waktu aktif, tombol logout), dan bottom navigation bar (`Hari Ini`, `Riwayat`) dengan ikon `react-icons/bi`.
-  - Layar tablet/desktop (`>= 768px`): top navigation bersih dan container lebar proporsional (siap menampung layout grid 2 kolom di Dashboard).
-- [ ] Pastikan area klik tombol navigasi nyaman disentuh di layar sentuh (*tap target* memadai).
+- [ ] Buat `AppShell` murni presentational sesuai props di [COMPONENT_ARCHITECTURE.md](file:///D:/PROJECT/GoFinance/agents/COMPONENT_ARCHITECTURE.md):
+  - Mobile (`< 640px`): satu kolom penuh, header ringkas (nama user, badge timezone, tombol keluar), bottom navigation (`Hari Ini`, `Riwayat`) dengan tap target `>= 44px` + `pb-24` agar konten tidak tertutup bar.
+  - Tablet (`640px–1023px`) & Desktop (`>= 1024px`): top navigation bersih dan container lebar proporsional (`max-w-5xl`).
+- [ ] Pastikan nol horizontal overflow di seluruh lebar viewport.
 
-**Done**: Layout shell tampil rapi dan proporsional saat diuji di viewport `375px` maupun `1280px`.
+**Done**: Layout shell adaptif diuji rapi pada viewport `375px`, `768px`, dan `1280px`.
 
 ---
 
-## Phase F07 — Kartu Saldo Utama (`SaldoCard`) + Adjust & Riwayat Mutasi
+## Phase F08 — Wallet Hooks (`useWalletActions`) & Kartu Saldo Utama (`SaldoCard`)
 **Target File**:
+- `frontend/src/hooks/useWalletActions.ts`
 - `frontend/src/components/wallet/SaldoCard.tsx`
 - `frontend/src/components/wallet/AdjustSaldoModal.tsx`
 - `frontend/src/components/wallet/WalletMutationsModal.tsx`
 
 **Checklist**:
-- [ ] Bangun `SaldoCard`: tampilkan **Saldo Utama (Saldo Besar)** dengan jelas, tombol **Tambah/Kurangi Saldo** (`+` / `-`), dan tombol lihat mutasi Saldo Utama.
-- [ ] Bangun `AdjustSaldoModal`: pilih mode `Tambah Saldo` (`TOPUP`) atau `Kurangi Saldo` (`DEDUCT`), preset nominal cepat (`50.000`, `100.000`, `500.000`, `1.000.000`) + input custom + catatan opsional, validasi error jika pengurangan melebihi Saldo Utama.
-- [ ] Bangun `WalletMutationsModal` untuk melihat daftar kronologis `TOPUP`, `DEDUCT`, `ALLOWANCE_OUT`, dan `ALLOWANCE_REFUND`.
+- [ ] Buat `useWalletActions.ts` untuk logic `adjustWallet`, fetch `walletMutations`, dan fetch `savingsLedger` beserta state `loading`/`error`.
+- [ ] Bangun `SaldoCard` (UI murni via props): tampilkan **Saldo Utama** dengan `tabular-nums`, tombol **Sesuaikan Saldo** (`+`/`-`), dan tombol **Riwayat Mutasi**.
+- [ ] Bangun `AdjustSaldoModal`: pilih mode `TOPUP` / `DEDUCT`, `NominalInput` dengan preset (`50.000`, `100.000`, `500.000`, `1.000.000`) + catatan opsional, tampilkan pesan error bila pengurangan melebihi `Saldo Utama`.
+- [ ] Bangun `WalletMutationsModal` dengan tampilan kronologis (`TOPUP`, `DEDUCT`, `ALLOWANCE_OUT`, `ALLOWANCE_REFUND`) + empty/loading/error state.
 
-**Done**: User dapat mengisi Saldo Utama awal (misal `Rp 1.000.000`), menambah/mengurangi manual, dan melihat riwayat mutasinya.
+**Done**: User dapat mengisi Saldo Utama awal, menambah/mengurangi manual, dan melihat mutasi tanpa campuran logic di dalam file komponen UI.
 
 ---
 
-## Phase F08 — Kartu Tabungan Terpisah (`TabunganCard`) & Log Dana Masuk
+## Phase F09 — Kartu Tabungan Terpisah (`TabunganCard`) & Log Dana Masuk
 **Target File**:
 - `frontend/src/components/wallet/TabunganCard.tsx`
 - `frontend/src/components/wallet/SavingsLedgerModal.tsx`
 
 **Checklist**:
-- [ ] Bangun `TabunganCard` dengan styling visual yang **jelas berbeda dan terpisah** dari `SaldoCard` (menegaskan konsep *"saldo ya saldo, nabung ya nabung"*).
-- [ ] Pastikan **tidak ada tombol tarik/kurangi manual** pada `TabunganCard` — hanya tampilkan total Tabungan, indikator aman/terkunci, dan tombol **Lihat Riwayat Masuk**.
-- [ ] Bangun `SavingsLedgerModal` yang membedakan badge sumber dana (`Nabung Manual` vs `Sisa Hari Ini / Auto 00:00` vs `Penyesuaian Edit`).
+- [ ] Bangun `TabunganCard` (UI murni via props) menggunakan `Card variant="savings"` agar **jelas berbeda secara visual** dari `SaldoCard` (*saldo ya saldo, nabung ya nabung*).
+- [ ] Pastikan **tidak ada tombol tarik/kurangi manual** pada `TabunganCard`; hanya tampilkan total Tabungan, badge status terlindungi, dan tombol **Lihat Riwayat Masuk**.
+- [ ] Bangun `SavingsLedgerModal` yang membedakan badge sumber dana (`Nabung Manual`, `Sisa Hari Ini / Auto 00:00`, `Penyesuaian Edit`).
 
-**Done**: Kartu Tabungan tampil terpisah jelas dari Saldo Utama dan hanya menampilkan log pertumbuhan Tabungan.
+**Done**: Kartu Tabungan tampil terpisah tegas dari Saldo Utama dan hanya menampilkan log pertumbuhan Tabungan.
 
 ---
 
-## Phase F09 — Panel Jatah Hari Ini & Modal Ambil / Sesuaikan Jatah
+## Phase F10 — Session Hooks & Panel Jatah / Modal Transaksi + Shortcut Anti-Minus
 **Target File**:
+- `frontend/src/hooks/useDashboard.ts`
+- `frontend/src/hooks/useAllowanceActions.ts`
+- `frontend/src/hooks/useTransactionActions.ts`
 - `frontend/src/components/session/AllowancePanel.tsx`
 - `frontend/src/components/session/AllowanceModal.tsx`
-
-**Checklist**:
-- [ ] Bangun `AllowancePanel` dengan 3 tampilan state sesi:
-  - `NONE`: belum ada jatah hari ini -> ajakan & tombol utama **Ambil Jatah Hari Ini** (`POST`).
-  - `OPEN`: tampilkan `Sisa Jatah` menonjol, progress bar pemakaian (`Terpakai` vs `Total Jatah`), tombol **Sesuaikan Jatah** (`PUT`), tombol **Catat Transaksi**, dan tombol **Selesai Hari Ini**.
-  - `CLOSED_MANUAL` / `CLOSED_AUTO`: tampilkan status **Hari Ini Selesai & Terkunci** beserta rekap akhir dan info bahwa jatah baru bisa diambil lagi pukul `00:00`.
-- [ ] Bangun `AllowanceModal`: mendukung mode **Ambil Jatah Awal** (`POST`) dan mode **Sesuaikan Jatah** (`PUT` untuk mengubah nominal jatah aktif saat sesi `OPEN`), lengkap dengan preset cepat (`10.000`, `20.000`, `50.000`) + input custom + catatan opsional.
-
-**Done**: User dapat mengambil jatah harian 1x saat `NONE`, menyesuaikan nominalnya saat `OPEN`, dan terkunci rapi setelah hari ditutup.
-
----
-
-## Phase F10 — Modal Catat Transaksi (`EXPENSE` / `MANUAL_SAVING`) & Shortcut Anti-Minus
-**Target File**:
 - `frontend/src/components/session/TransactionModal.tsx`
 
 **Checklist**:
-- [ ] Bangun `TransactionModal` dengan tab pemilih tipe yang jelas: **Pengeluaran / Jajan** vs **Nabung Manual**.
-- [ ] Dukung mode **Catat Baru** dan mode **Edit** (untuk mengoreksi salah input seperti `9.000` -> `10.000`), lengkap dengan preset cepat + input custom + keterangan.
-- [ ] **Shortcut Anti-Minus**: jika API mengembalikan error `INSUFFICIENT_ALLOWANCE`, tampilkan pesan sisa jatah yang tersisa beserta tombol **"Sesuaikan Jatah Sekarang"** yang langsung membuka `AllowanceModal` dalam mode **Sesuaikan Jatah (`PUT`)** dengan rekomendasi nominal baru (`total_allowance` saat ini + selisih `shortfall`).
+- [ ] Buat hooks terpisah:
+  - `useDashboard`: load dashboard, tampilkan banner `last_auto_closed` bila ada *catch-up* `00:00`, dan auto-refresh saat `visibilitychange`.
+  - `useAllowanceActions`: logic `takeAllowance` (`POST` 1x), `updateAllowance` (`PUT` **Sesuaikan Jatah**), dan `deleteAllowance`.
+  - `useTransactionActions`: logic `createTransaction`, `updateTransaction`, `deleteTransaction`, plus deteksi error `422 INSUFFICIENT_ALLOWANCE` beserta `remaining_allowance` & `shortfall`.
+- [ ] Bangun `AllowancePanel` (3 state: `NONE` tombol **Ambil Jatah Hari Ini**, `OPEN` tombol **Sesuaikan Jatah** + **Catat Transaksi** + **Selesai Hari Ini**, `CLOSED_*` status terkunci sampai `00:00`).
+- [ ] Bangun `AllowanceModal` (mode `'take'` vs `'adjust'` dengan preset `10.000`, `20.000`, `50.000`).
+- [ ] Bangun `TransactionModal` (tab `Pengeluaran / Jajan` vs `Nabung Manual`, mode `'create'` vs `'edit'`) + **Shortcut Anti-Minus**: saat `shortfallInfo` aktif, tampilkan tombol **"Sesuaikan Jatah Sekarang"** untuk langsung membuka `AllowanceModal` mode `'adjust'` terisi nominal rekomendasi (`total_allowance + shortfall`).
 
-**Done**: Transaksi melebihi sisa jatah tertolak dengan umpan balik jelas dan shortcut menuju **Sesuaikan Jatah** berfungsi instan.
+**Done**: Aturan 1x ambil jatah, penyesuaian via `PUT`, dan shortcut `INSUFFICIENT_ALLOWANCE` berjalan dengan UI dan logic yang terpisah rapi.
 
 ---
 
-## Phase F11 — Timeline Aktivitas Hari Ini (Edit/Hapus) & Selesai Hari Ini
+## Phase F11 — Timeline Aktivitas, `CloseDayConfirmModal` & Rakitan `DashboardPage`
 **Target File**:
+- `frontend/src/hooks/useCloseSession.ts`
 - `frontend/src/components/session/TimelineList.tsx`
 - `frontend/src/components/session/CloseDayConfirmModal.tsx`
 - `frontend/src/pages/DashboardPage.tsx`
 
 **Checklist**:
-- [ ] Bangun `TimelineList`: menggabungkan `allowance_entries` dan `daily_transactions` hari ini secara kronologis dengan jam lokal (`HH:mm`), ikon pembeda (`Ambil Jatah`, `Pengeluaran`, `Nabung Manual`), dan nominal.
-- [ ] Selama sesi `OPEN`, tampilkan tombol **Edit** & **Hapus** di setiap item timeline (dengan konfirmasi singkat sebelum hapus); sembunyikan saat sesi sudah ditutup.
-- [ ] Bangun `CloseDayConfirmModal` saat tombol **Selesai Hari Ini** ditekan, menampilkan preview berapa `Sisa Jatah` yang akan langsung masuk ke `Tabungan` dan peringatan bahwa hari ini akan dikunci sampai besok `00:00`.
-- [ ] Rakit `DashboardPage.tsx` dengan grid 2 kolom di desktop (`>= 768px`) dan 1 kolom di mobile (`< 768px`), plus refresh otomatis saat user kembali ke tab browser (*visibilitychange*) agar catch-up `00:00` langsung terlihat.
+- [ ] Buat `useCloseSession` untuk eksekusi manual `closeToday` (**Selesai Hari Ini**).
+- [ ] Bangun `TimelineList` (UI murni via props): menggabungkan `allowance_entries` dan `daily_transactions` hari ini secara kronologis dengan jam lokal (`HH:mm`), ikon Boxicons pembeda, serta tombol **Edit** & **Hapus** (lewat `ConfirmDialog`) hanya saat sesi `OPEN`.
+- [ ] Bangun `CloseDayConfirmModal` dengan preview nominal `Sisa Jatah` yang akan langsung masuk ke `Tabungan` dan info penguncian hari sampai `00:00`.
+- [ ] Rakit `DashboardPage.tsx` sebagai lem tipis yang menyambungkan hooks (`useDashboard`, `useWalletActions`, `useAllowanceActions`, `useTransactionActions`, `useCloseSession`) ke komponen UI dengan layout SemiMobile (1 kolom mobile, 2 kolom tablet, grid 2 kolom kiri/kanan di desktop `>= 1024px`).
 
-**Done**: Seluruh skenario harian di Beranda (ambil jatah, catat, edit/hapus, shortcut, tutup hari manual) sinkron sempurna dengan backend.
+**Done**: Seluruh skenario harian di Beranda sinkron penuh dengan backend dan responsif di mobile hingga desktop.
 
 ---
 
-## Phase F12 — Halaman Riwayat (`/riwayat`), Detail (`/riwayat/:date`) & Verifikasi Akhir
+## Phase F12 — History Hooks (`useHistory`), Halaman Riwayat & Verifikasi Akhir
 **Target File**:
+- `frontend/src/hooks/useHistory.ts`
 - `frontend/src/components/history/HistorySummaryCard.tsx`
 - `frontend/src/pages/HistoryPage.tsx`
 - `frontend/src/pages/HistoryDetailPage.tsx`
 
 **Checklist**:
-- [ ] Bangun `HistoryPage` (`/riwayat`): tampilkan daftar ringkas per tanggal (`25 Des 2026`, dst.) dengan total jatah, total pengeluaran, total masuk tabungan, badge status (`Selesai Manual` / `Auto 00:00` / `Berjalan`), dan tombol **Detail** menuju `/riwayat/:date`.
-- [ ] Bangun `HistoryDetailPage` (`/riwayat/:date`): tombol kembali ke `/riwayat`, ringkasan lengkap hari tersebut, timeline pengambilan jatah (`HH:mm`), daftar transaksi pengeluaran & nabung manual, serta rincian dana masuk Tabungan (termasuk *sweep* sisa jatah). Tangani kondisi `404` dengan empty state rapi.
+- [ ] Buat `useHistory` dan `useHistoryDetail` untuk memuat `/history` dan `/history/:date` lengkap dengan loading, empty, dan error state `404`.
+- [ ] Bangun `HistorySummaryCard` reusable dan rakit `HistoryPage` (`/riwayat`) serta `HistoryDetailPage` (`/riwayat/:date`).
+- [ ] Daftarkan preview komponen domain (`SaldoCard`, `TabunganCard`, `AllowancePanel`, `TimelineList`, `HistorySummaryCard`) ke `/design-system`.
 - [ ] Jalankan `npx tsc --noEmit` dan `npm run build` tanpa error.
 - [ ] Uji end-to-end dengan backend Go & MySQL lokal:
   - Multi-user terisolasi penuh (2 akun berbeda).
-  - Skenario referensi PRD (`1.000.000` -> `20.000` -> `10.000` + `5.000` -> `Selesai Hari Ini` -> `Saldo 980.000`, `Tabungan 10.000`).
-  - Edit/hapus item saat `OPEN`, kunci setelah `Selesai Hari Ini`, serta simulasi auto-close `00:00`.
-  - Tampilan responsif mobile (`375px`) & desktop (`1280px`).
+  - Skenario referensi PRD (`1.000.000` -> `20.000` (`POST` 1x) -> `10.000` + `5.000` -> `Selesai Hari Ini` -> `Saldo 980.000`, `Tabungan 10.000`).
+  - Uji `Sesuaikan Jatah` (`PUT`), edit/hapus item saat `OPEN`, kunci hari selesai, dan catch-up `00:00`.
+  - Uji viewport mobile (`375px`), tablet (`768px`), dan desktop (`1280px`) tanpa horizontal overflow.
 
-**Done**: `tsc` dan `npm run build` bersih tanpa error, dan seluruh alur PRD terverifikasi end-to-end.
+**Done**: `tsc` dan `npm run build` bersih tanpa error, halaman `/design-system` lengkap, dan seluruh alur PRD terverifikasi end-to-end.

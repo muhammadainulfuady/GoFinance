@@ -2,7 +2,7 @@
 
 Dokumen arsitektur teknis untuk **GoFinance** (SemiMobile Web App) menggunakan **Golang (Backend)**, **MySQL (Database)**, dan **React + TypeScript + Tailwind CSS (Frontend)** secara lokal tanpa Docker.
 
-> Detail skema database, nama tabel, kolom, relasi, dan aturan mutasi data dibahas terpisah di [DATA_MODEL.md](file:///D:/PROJECT/GoFinance/agents/DATA_MODEL.md).
+> Detail skema database, nama tabel, kolom, relasi, dan aturan mutasi data dibahas terpisah di [DATA_MODEL.md](file:///D:/PROJECT/GoFinance/agents/DATA_MODEL.md), sedangkan panduan token visual, katalog UI primitives, dan pemisahan UI vs logic frontend dijelaskan di [DESIGN_SYSTEM.md](file:///D:/PROJECT/GoFinance/agents/DESIGN_SYSTEM.md) dan [COMPONENT_ARCHITECTURE.md](file:///D:/PROJECT/GoFinance/agents/COMPONENT_ARCHITECTURE.md).
 
 ---
 
@@ -63,9 +63,16 @@ GoFinance/
 └── frontend/
     ├── src/
     │   ├── api/                     # Typed fetch client + auto attach JWT & X-Timezone
-    │   ├── components/              # Komponen reusable (SaldoCard, TabunganCard, Modal, Timeline)
+    │   ├── components/
+    │   │   ├── ui/                  # UI Primitives murni (Button, Input, NominalInput, Card, Modal, dll.)
+    │   │   ├── layout/              # AppShell & route guards
+    │   │   ├── wallet/              # SaldoCard, TabunganCard, dan modal terkait
+    │   │   ├── session/             # AllowancePanel, AllowanceModal, TransactionModal, TimelineList
+    │   │   ├── history/             # HistorySummaryCard
+    │   │   └── docs/                # Katalog metadata & tabel props untuk halaman /design-system
     │   ├── context/                 # AuthContext (token JWT & user state)
-    │   ├── pages/                   # LoginPage, RegisterPage, DashboardPage, HistoryPage, HistoryDetailPage
+    │   ├── hooks/                   # Custom hooks pemisah logic API & state dari komponen UI
+    │   ├── pages/                   # LoginPage, RegisterPage, DashboardPage, HistoryPage, HistoryDetailPage, DesignSystemPage
     │   ├── types/                   # TypeScript interfaces & response types
     │   └── utils/                   # Format IDR (integer), deteksi timezone browser
     ├── package.json
@@ -147,13 +154,15 @@ Semua route selain `/api/v1/auth/*` dan `/api/v1/health` wajib melewati middlewa
 
 ## 7. Arsitektur Frontend (React + TypeScript + Tailwind)
 
-- **SemiMobile Responsive**:
-  - Di layar ponsel (`< 768px`): layout satu kolom penuh dengan navigasi bawah yang nyaman dijangkau jempol.
-  - Di layar tablet/desktop (`>= 768px`): layout menyesuaikan menjadi grid proporsional (misal kolom kiri untuk kartu **Saldo Utama**, kartu **Tabungan** terpisah, dan aksi **Jatah Hari Ini**; kolom kanan untuk **Timeline Aktivitas Hari Ini**).
-- **Komponen & Props Terstruktur**:
-  - Komponen reusable dengan props bertipe eksplisit (misal `SaldoCard`, `TabunganCard`, `AllowanceProgress`, `TransactionModal`, `AllowanceModal`, `TimelineList`) menggunakan ikon dari `react-icons/bi`.
-  - Saat transaksi ditolak karena `nominal > Sisa Jatah`, modal menampilkan pesan error dan tombol shortcut langsung untuk membuka form **Sesuaikan Jatah**.
+- **SemiMobile Responsive (3 State Breakpoint)**:
+  - Mobile (`< 640px`): layout satu kolom penuh dengan navigasi bawah yang nyaman dijangkau jempol (`>= 44px` tap target) dan ruang scroll aman.
+  - Tablet (`640px–1023px`) & Desktop (`>= 1024px`): navigasi atas dan tata letak grid proporsional (kolom kiri untuk kartu **Saldo Utama**, kartu **Tabungan** terpisah, dan aksi **Jatah Hari Ini**; kolom kanan untuk **Timeline Aktivitas Hari Ini**).
+- **Pemisahan Ketat UI vs Logic ([DESIGN_SYSTEM.md](file:///D:/PROJECT/GoFinance/agents/DESIGN_SYSTEM.md) & [COMPONENT_ARCHITECTURE.md](file:///D:/PROJECT/GoFinance/agents/COMPONENT_ARCHITECTURE.md))**:
+  - Komponen di `src/components/` bersifat murni presentational dan reusable dengan props eksplisit serta ikon dari `react-icons/bi` (dilarang memanggil API langsung di dalam komponen).
+  - Seluruh logika fetching, state loading/error, dan orkestrasi modal ditempatkan di `src/hooks/`.
+  - Saat transaksi ditolak karena `nominal > Sisa Jatah` (`422 INSUFFICIENT_ALLOWANCE`), hook menangkap `shortfall` dan UI menampilkan tombol shortcut langsung untuk membuka `AllowanceModal` mode **Sesuaikan Jatah (`PUT`)**.
 - **Halaman (`react-router-dom`)**:
+  - `/design-system` — Halaman dokumentasi komponen internal (katalog UI primitives, preview interaktif, dan tabel props)
   - `/login` & `/register`
   - `/` — Beranda (*Hari Ini*)
   - `/riwayat` — Daftar ringkas arsip per tanggal
